@@ -139,7 +139,7 @@ textarea:focus{border-color:var(--accent)}
    Alt lagres lokalt i nettleseren (localStorage).
    ========================================================= */
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 const STORE_KEY = 'handleliste-v1';
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 
@@ -302,7 +302,8 @@ function frequentSuggestions() {
   for (const h of S.hist) { cnt[h.n] = (cnt[h.n] || 0) + 1; names[h.n] = h.name; }
   let list = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(n => names[n]);
   const seen = new Set();
-  const ok = n => { const k = norm(n); if (seen.has(k) || findOpen(n)) return false; seen.add(k); return true; };
+  const onList = new Set(S.items.map(i => norm(i.name)));
+  const ok = n => { const k = norm(n); if (seen.has(k) || onList.has(k)) return false; seen.add(k); return true; };
   list = list.filter(ok);
   if (list.length < 6) list = list.concat(DEFAULT_SUGG.filter(ok)); // fyll på med vanlige varer til appen har lært mer
   return list.slice(0, 8);
@@ -384,7 +385,9 @@ function viewList() {
     ${done.length ? `<button class="donehead" data-act="foldDone">${I.check('#2f6b3f', 18)}<span class="label" style="flex:1">I kurven (${done.length})</span><span class="linkbtn" style="height:auto">${S.showDone ? 'Skjul' : 'Vis'}</span></button>
       ${S.showDone ? `<div class="donechips">${done.map(i => `<button class="donechip" data-act="toggle" data-id="${i.id}">${esc(i.name)}</button>`).join('')}</div>
       <button class="linkbtn" data-act="clearDone">Fjern kjøpte varer fra lista</button>` : ''}` : ''}
-    ${open.length >= 2 ? `<div style="text-align:center;margin-top:8px"><button class="linkbtn" data-act="packSave">Lagre lista som fast pakke</button></div>` : ''}
+    ${S.items.length ? `<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:8px">
+      ${open.length >= 2 ? '<button class="linkbtn" data-act="packSave">Lagre lista som fast pakke</button>' : ''}
+      <button class="linkbtn" style="color:#b42318" data-act="clearAll">Tøm lista</button></div>` : ''}
     ${S.items.length ? '<p class="hint" style="margin-top:4px">Trykk for å krysse av · hold inne for å endre eller slette</p>' : ''}
   </div>
   ${open.length ? `<div class="bottom"><div class="inner"><button class="btn big dark" data-act="go" data-view="shop">${I.cart}Start handlemodus</button></div></div>` : ''}`;
@@ -766,6 +769,13 @@ document.addEventListener('click', e => {
       const ids = addItems(pk.items.map(i => ({ name: i.name, qty: i.qty })), 'pakke'); render();
       toast(ids.length ? `${pk.name}: ${ids.length} ${ids.length === 1 ? 'vare' : 'varer'} lagt til` : `Alt fra ${pk.name} står allerede på lista`,
         ids.length ? () => { S.items = S.items.filter(i => !ids.includes(i.id)); save(); render(); } : null);
+      break;
+    }
+    case 'clearAll': {
+      const n = S.items.length; if (!n) break;
+      if (!confirm(`Tømme hele lista? ${n} ${n === 1 ? 'vare' : 'varer'} blir fjernet.`)) break;
+      const backup = S.items; S.items = []; save(); render();
+      toast(`Lista er tømt`, () => { S.items = backup; save(); render(); });
       break;
     }
     case 'packSave': {

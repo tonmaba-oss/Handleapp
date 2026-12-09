@@ -1,6 +1,6 @@
 // Handleliste – service worker
 // Øk VERSION ved hver ny utgave. Da henter telefonen den nye versjonen og viser «Ny versjon er klar».
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const APP_CACHE = 'handleliste-app-' + VERSION;
 const RUNTIME_CACHE = 'handleliste-runtime'; // tekstgjenkjenning, lagres etter første bruk
 const APP_FILES = ['./', './index.html', './manifest.webmanifest',
