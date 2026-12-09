@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Handleliste">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Handleliste</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#f6f7f4; --card:#fff; --line:#e6e9e2; --line2:#f0f2ed; --ink:#1c2119; --muted:#5b6455; --muted2:#6b7466;
+  --accent:#2f6b3f; --accent-soft:#e8efe3; --warn:#a15c00; --warn-soft:#fff4db;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{max-width:560px;margin:0 auto;min-height:100%;position:relative}
+.wrap{padding:calc(20px + var(--safe-top)) 20px calc(110px + var(--safe-bot))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.eyebrow{margin:0;font-size:13px;color:var(--muted);font-weight:500}
+h1{margin:2px 0 0;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.iconbtn{width:44px;height:44px;border-radius:22px;border:1px solid #dfe3da;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;gap:8px;align-items:center}
+.field{flex:1;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dfe3da;border-radius:14px;padding:0 6px 0 14px;height:50px;min-width:0}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.field input{border:0;outline:0;flex:1;min-width:0;font-size:16px;background:transparent}
+.addbtn{width:38px;height:38px;border-radius:11px;border:0;background:var(--accent-soft);display:flex;align-items:center;justify-content:center}
+.scanbtn{width:50px;height:50px;border-radius:14px;border:0;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px -20px 0;padding:0 20px 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px dashed #b9c1b2;background:#fff;font-size:13px;display:flex;align-items:center;gap:6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.habit{margin-top:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.habit .ico{width:36px;height:36px;border-radius:11px;background:var(--warn-soft);display:flex;align-items:center;justify-content:center;flex:none}
+.btn{height:42px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600;font-size:14px;padding:0 16px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #dfe3da}
+.btn.big{height:56px;border-radius:16px;font-size:16px;width:100%}
+.groups{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.ghead{width:100%;height:46px;display:flex;align-items:center;gap:10px;padding:0 16px;border:0;background:#fff;text-align:left}
+.dot{width:10px;height:10px;border-radius:5px;flex:none}
+.gname{flex:1;font-size:15px;font-weight:600}
+.gcount{font-size:13px;color:var(--muted);font-weight:500}
+.chev{transition:transform .15s}
+.open .chev{transform:rotate(180deg)}
+.item{width:100%;display:flex;align-items:center;gap:12px;padding:6px 16px;min-height:50px;border:0;border-top:1px solid var(--line2);background:#fff;text-align:left;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.item.fresh{background:#f3f8ef}
+.box{width:22px;height:22px;border-radius:7px;border:2px solid #c9cfc3;flex:none}
+.iname{flex:1;font-size:15px;min-width:0;overflow-wrap:anywhere}
+.qty{font-size:13px;color:var(--muted2);flex:none}
+.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:10px;flex:none}
+.tag.new{color:var(--accent);background:var(--accent-soft)}
+.tag.miss{color:#8a3b22;background:#fde8e1}
+.donehead{display:flex;align-items:center;gap:8px;height:44px;border:0;background:transparent;padding:0;width:100%;text-align:left;margin-top:10px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;color:var(--muted)}
+.donechips{display:flex;flex-wrap:wrap;gap:8px}
+.donechip{height:36px;padding:0 14px;border-radius:18px;border:1px solid #dfe3da;background:#eef1ea;color:var(--muted);font-size:14px;text-decoration:line-through}
+.linkbtn{border:0;background:transparent;color:var(--accent);font-weight:600;font-size:13px;height:44px;padding:0 4px}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);font-size:15px;line-height:1.5}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:14px 20px calc(18px + var(--safe-bot));background:linear-gradient(to top,var(--bg) 72%,rgba(246,247,244,0));z-index:5}
+.bottom .inner{max-width:520px;margin:0 auto}
+.btn.dark{background:#1c2119;display:flex;align-items:center;justify-content:center;gap:10px}
+.hint{font-size:12px;color:var(--muted2);text-align:center;margin:16px 0 0}
+/* Handlemodus */
+.shop{background:#10140f;color:#f1f4ee;min-height:100vh}
+.shop .wrap{padding-bottom:calc(120px + var(--safe-bot))}
+.shop .pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;background:#1f261d;font-size:12px;color:#c8d1c3}
+.shop a,.shop .exit{color:#9fd8a9;font-weight:600;font-size:15px;border:0;background:transparent;height:44px;padding:0}
+.bar{height:8px;border-radius:4px;background:#263022;overflow:hidden;margin-top:12px}
+.bar>div{height:100%;background:#8fd19e;transition:width .2s}
+.srow{display:flex;align-items:stretch;background:#1a2018;border-radius:18px;overflow:hidden}
+.srow .take{flex:1;display:flex;align-items:center;gap:16px;padding:0 18px;min-height:76px;border:0;background:transparent;color:#f1f4ee;text-align:left}
+.srow .sbox{width:32px;height:32px;border-radius:10px;border:2.5px solid #5e6b58;flex:none}
+.srow .sname{font-size:21px;font-weight:600;overflow-wrap:anywhere}
+.srow .ssub{font-size:13px;color:#a3ad9e}
+.srow .miss{width:84px;flex:none;border:0;border-left:1px solid #2a3327;background:transparent;color:#f2a58e;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.slabel{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.missrow{display:flex;align-items:center;gap:12px;padding:0 6px 0 16px;min-height:52px;border-radius:14px;border:1px dashed #5a3b31;margin-bottom:8px}
+.sdone{height:38px;padding:0 14px;border-radius:19px;border:0;background:#1f261d;color:#a3ad9e;font-size:14px;text-decoration:line-through}
+.shop .bottom{background:#10140f;border-top:1px solid #222a20}
+.btn.lime{background:#8fd19e;color:#10140f;font-weight:700;height:60px;font-size:17px;border-radius:18px;width:100%}
+/* Skann */
+.thumbs{display:flex;gap:10px;overflow-x:auto;margin:14px -20px 0;padding:2px 20px}
+.thumb{flex:none;width:112px;display:flex;flex-direction:column;gap:6px}
+.thumb .img{width:112px;height:140px;border-radius:12px;background:#e6e9e2 center/cover no-repeat;position:relative;overflow:hidden;border:1px solid var(--line)}
+.thumb .st{position:absolute;left:6px;right:6px;bottom:6px;font-size:11px;font-weight:600;background:rgba(28,33,25,.82);color:#fff;border-radius:8px;padding:4px 6px;text-align:center}
+.thumb .cap{font-size:12px;color:var(--muted)}
+.addimg{flex:none;width:96px;height:140px;border-radius:12px;border:1.5px dashed #b9c1b2;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:13px;font-weight:500}
+textarea{width:100%;min-height:96px;border:1px solid #dfe3da;border-radius:14px;padding:12px 14px;font-size:15px;background:#fff;resize:vertical;outline:0}
+textarea:focus{border-color:var(--accent)}
+.srcitem{width:100%;display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:54px;border:0;border-top:1px solid var(--line2);background:#fff;text-align:left}
+.srcitem:first-of-type{border-top:0}
+.box.on{background:var(--accent);border-color:var(--accent);display:flex;align-items:center;justify-content:center}
+.sub{font-size:12px;color:var(--muted2)}
+.sub.dup{color:var(--warn);font-weight:500}
+.note{font-size:13px;color:var(--muted);line-height:1.45;margin:6px 0 0}
+/* Vaner */
+.hrow{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--line2)}
+.hrow:first-child{border-top:0}
+.hbar{height:6px;border-radius:3px;background:#eef1ea;overflow:hidden}
+.hbar>div{height:100%;border-radius:3px}
+.switch{width:52px;height:32px;border-radius:16px;border:0;padding:3px;display:flex;background:#c9cfc3;justify-content:flex-start;flex:none}
+.switch[aria-checked="true"]{background:var(--accent);justify-content:flex-end}
+.switch span{width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+/* Ark og toast */
+.overlay{position:fixed;inset:0;background:rgba(16,20,15,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--safe-bot));display:flex;flex-direction:column;gap:14px}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+.sheet input,.sheet select{height:48px;border:1px solid #dfe3da;border-radius:12px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink);font-weight:400}
+.btn.danger{background:#fff;color:#b42318;border:1px solid #f1c4bd}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--safe-bot));width:calc(100% - 40px);max-width:520px;z-index:30;pointer-events:none}
+.toast{pointer-events:auto;background:#1c2119;color:#fff;border-radius:14px;padding:12px 8px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px}
+.toast button{border:0;background:transparent;color:#9fd8a9;font-weight:600;height:36px;padding:0 10px}
+.pickopt{cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;border:1px solid #e6e9e2;border-radius:14px;background:#fff;text-align:left;font-size:15px;line-height:1.35;color:var(--ink)}
+.pickopt svg{flex:none;color:#2f6b3f}
+.chip.pack{background:var(--accent);color:#fff;border:0;font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheetRoot"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="galleryInput" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
+<input type="file" id="cameraInput" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
+
+<script>
+'use strict';
+/* =========================================================
+   Handleliste – versjon 0.1
+   Alt lagres lokalt i nettleseren (localStorage).
+   ========================================================= */
+
+const APP_VERSION = '0.5.0';
+const STORE_KEY = 'handleliste-v1';
+const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+
+/* ---------- Kategorier og nøkkelord ---------- */
+const CATS = [
+  ['Frukt og grønt', '#3f8f4f'], ['Brød og bakst', '#c08a2e'], ['Kjøtt og fisk', '#c2553a'],
+  ['Meieri og egg', '#3a78c2'], ['Pålegg', '#b0662b'], ['Frysevarer', '#4aa3b8'],
+  ['Tørrvarer', '#8a6bb8'], ['Drikke', '#2b8a8a'], ['Snacks og godteri', '#c24a7a'],
+  ['Husholdning', '#5b6f80'], ['Hygiene', '#7a8a3a'], ['Baby og barn', '#d08a9a'], ['Annet', '#8b9386']
+];
+const CAT_COLOR = Object.fromEntries(CATS);
+const CAT_ORDER = CATS.map(c => c[0]);
+
+const KEYWORDS = {
+  'Frukt og grønt': 'banan eple epler appelsin klementin mandarin pære druer drue sitron lime avokado mango ananas kiwi melon bær jordbær blåbær bringebær tomat tomater cherrytomat agurk salat isberg isbergsalat paprika løk hvitløk purre gulrot gulrøtter potet poteter brokkoli blomkål kål spinat squash mais sopp champignon selleri persille basilikum koriander ingefær chili reddik rødbete søtpotet vårløk ruccola frukt grønnsaker nektarin plomme fersken granateple dill gressløk asparges aubergine',
+  'Brød og bakst': 'brød rundstykke rundstykker baguett baguette ciabatta knekkebrød lefse lefser lomper tortilla tortillas tacolefse tacolefser pitabrød polarbrød bolle boller wienerbrød croissant tekake tekaker kneipp',
+  'Kjøtt og fisk': 'kjøttdeig kylling kyllingfilet kyllinglår svin svinekotelett ribbe pinnekjøtt biff entrecote indrefilet ytrefilet lam lammekjøtt pølse pølser wienerpølser grillpølser bacon karbonade kjøttboller kjøttkaker laks laksefilet torsk torskefilet sei fisk reker scampi fiskekaker fiskeboller fiskepudding makrell hamburger hamburgere kebab kjøtt kalkunfilet svinefilet koteletter',
+  'Meieri og egg': 'melk lettmelk helmelk skummetmelk sjokolademelk fløte kremfløte matfløte rømme lettrømme crème creme yoghurt skyr kesam cottage kulturmelk kefir smør margarin bremykt ost norvegia jarlsberg brunost geitost mozzarella parmesan feta egg revet ostehøvel',
+  'Pålegg': 'skinke salami servelat leverpostei kaviar syltetøy nugatti peanøttsmør hummus pålegg kalkunpålegg prim majones makrell i tomat sjokoladepålegg honning',
+  'Frysevarer': 'frossen frosne frosset frysepizza pizza is iskrem fiskepinner pommes frites wokgrønnsaker',
+  'Tørrvarer': 'ris pasta spagetti spaghetti makaroni nudler lasagneplater mel hvetemel sammalt sukker melis salt pepper krydder tacokrydder buljong hermetikk hakkede tomater tomatpuré tomatpure kokosmelk bønner linser kikerter havregryn müsli musli frokostblanding cornflakes olje olivenolje rapsolje eddik soyasaus ketchup sennep gjær bakepulver kakao tacosaus salsa rosiner nøtter mandler tunfisk grøt risengrynsgrøt',
+  'Drikke': 'brus cola juice saft vann farris mineralvann øl kaffe te appelsinjuice eplejuice energidrikk iste pepsi solo smoothie',
+  'Snacks og godteri': 'chips potetgull sjokolade godteri smågodt kjeks popcorn kake dip snacks ostepop saltstenger tyggegummi',
+  'Husholdning': 'dopapir toalettpapir tørkerull kjøkkenrull oppvaskmiddel oppvasktabletter maskinoppvask vaskemiddel tøymykner søppelpose søppelposer aluminiumsfolie folie plastfolie matpapir fryseposer svamp batterier lyspære stearinlys telys tennbrikker ved servietter',
+  'Hygiene': 'tannkrem tannbørste sjampo shampoo balsam såpe dusjsåpe håndsåpe deodorant deo bind tamponger barberblad bomullspads plaster tanntråd',
+  'Baby og barn': 'bleier bleie våtservietter barnemat morsmelkerstatning smokk'
+};
+// Lengste nøkkelord først, slik at «hakkede tomater» vinner over «tomat».
+const KWS = Object.entries(KEYWORDS)
+  .flatMap(([cat, s]) => {
+    const multi = ['makrell i tomat', 'hakkede tomater', 'pommes frites'];
+    const words = s.split(' ').filter(Boolean);
+    return words.map(w => [w, cat]).concat(multi.filter(m => s.includes(m)).map(m => [m, cat]));
+  })
+  .sort((a, b) => b[0].length - a[0].length);
+
+const DEFAULT_SUGG = ['Melk', 'Brød', 'Egg', 'Smør', 'Bananer', 'Kaffe', 'Ost', 'Dopapir'];
+
+/* ---------- Lagring ---------- */
+function freshStore() {
+  return { items: [], hist: [], catMap: {}, folded: {}, showDone: true, auto: true, snooze: {}, packs: [] };
+}
+let S = (() => {
+  try { const v = JSON.parse(localStorage.getItem(STORE_KEY)); return v && v.items ? Object.assign(freshStore(), v) : freshStore(); }
+  catch (e) { return freshStore(); }
+})();
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* Midlertidig tilstand (lagres ikke) */
+const UI = { view: 'list', draft: '', scan: null, shopFin: false, wake: null, wakeState: 'av' };
+
+/* ---------- Hjelpere ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().replace(/[!?.:]+$/g, '').replace(/\s+/g, ' ').trim();
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const DAY = 864e5;
+const dayNo = t => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / DAY);
+
+function guessCat(name) {
+  const n = norm(name);
+  if (S.catMap[n]) return S.catMap[n];
+  const words = n.split(/[\s\-/]+/);
+  for (const [kw, cat] of KWS) {
+    if (kw.includes(' ')) { if (n.includes(kw)) return cat; continue; }
+    for (const w of words) {
+      if (w === kw) return cat;
+      if (kw.length >= 3 && (w.startsWith(kw) || w.endsWith(kw))) return cat;
+    }
+  }
+  return 'Annet';
+}
+
+const UNITS = 'ts|ss|teskje|spiseskje|klype|stk|kg|g|gr|hg|l|liter|dl|cl|ml|pk|pakke|pakker|pose|poser|bx|boks|bokser|flaske|flasker|beger|glass|kasse|kasser|kartong|kartonger|bunt|skive|skiver|brett|rull|ruller|tube|eske|esker|porsjon|porsjoner';
+const RE_FRONT = new RegExp('^(\\d+(?:[.,]\\d+)?|½|¼)\\s*(' + UNITS + ')?\\.?\\s+(.+)$', 'i');
+const RE_X = /^(\d+)\s*x\s+(.+)$/i;
+const RE_BACK = new RegExp('^(.+?)\\s+(?:x\\s*)?(\\d+(?:[.,]\\d+)?)\\s*(' + UNITS + ')?\\.?$', 'i');
+
+function parseItem(raw) {
+  let s = String(raw || '')
+    .replace(/^\s*[-*•·–—☐□▢◻✓✔○◯●◦❍⬜]+\s*/, '')
+    .replace(/^\s*\[\s*[xX ]?\s*\]\s*/, '')
+    .replace(/^\s*\d+[.)]\s+/, '')
+    .replace(/[!?]+$/, '').trim();
+  if (!s) return null;
+  let qty = '', name = s, m;
+  if ((m = s.match(RE_X))) { qty = m[1] + ' stk'; name = m[2]; }
+  else if ((m = s.match(RE_FRONT))) { qty = m[1] + (m[2] ? ' ' + m[2].toLowerCase() : ' stk'); name = m[3]; }
+  else if ((m = s.match(RE_BACK))) { qty = m[2] + (m[3] ? ' ' + m[3].toLowerCase() : ' stk'); name = m[1]; }
+  name = name.replace(/\s+/g, ' ').replace(/[,.;:]+$/, '').trim();
+  if (!/[a-zæøå]{2,}/i.test(name)) return null;
+  return { name: cap(name), qty };
+}
+function splitInput(text) {
+  return String(text || '').split(/\n|,|;|\s+og\s+/i).map(t => t.trim()).filter(Boolean);
+}
+
+/* ---------- Varer ---------- */
+function findOpen(name) { const n = norm(name); return S.items.find(i => norm(i.name) === n && !i.done); }
+function addItems(parsed, src) {
+  const added = [];
+  for (const p of parsed) {
+    if (!p) continue;
+    const ex = S.items.find(i => norm(i.name) === norm(p.name));
+    if (ex && !ex.done) { if (p.qty && !ex.qty) ex.qty = p.qty; continue; }
+    if (ex && ex.done) { ex.done = false; ex.qty = p.qty || ex.qty; unrecord(ex.name); added.push(ex.id); continue; }
+    const it = { id: uid(), name: p.name, qty: p.qty || '', cat: p.cat || guessCat(p.name), done: false, missedLast: false, added: Date.now(), src: src || 'hånd' };
+    S.items.push(it); added.push(it.id);
+  }
+  save();
+  return added;
+}
+function recordBuy(it) { S.hist.push({ n: norm(it.name), name: it.name, t: Date.now() }); if (S.hist.length > 3000) S.hist.splice(0, S.hist.length - 3000); }
+function unrecord(name) {
+  const n = norm(name);
+  for (let i = S.hist.length - 1; i >= 0; i--) {
+    if (S.hist[i].n === n && Date.now() - S.hist[i].t < 6 * 36e5) { S.hist.splice(i, 1); return; }
+  }
+}
+function toggleItem(id) {
+  const it = S.items.find(i => i.id === id); if (!it) return;
+  it.done = !it.done;
+  if (it.done) { recordBuy(it); it.missedLast = false; } else unrecord(it.name);
+  save(); render();
+}
+
+/* ---------- Vaner ---------- */
+const WEEKDAYS = ['søndager', 'mandager', 'tirsdager', 'onsdager', 'torsdager', 'fredager', 'lørdager'];
+function computeHabits() {
+  const by = {};
+  for (const h of S.hist) (by[h.n] = by[h.n] || []).push(h);
+  const today = dayNo(Date.now());
+  const out = [];
+  for (const n in by) {
+    const list = by[n];
+    const days = [...new Set(list.map(h => dayNo(h.t)))].sort((a, b) => a - b);
+    if (days.length < 3) continue;
+    const every = Math.max(1, Math.round((days[days.length - 1] - days[0]) / (days.length - 1)));
+    const since = today - days[days.length - 1];
+    const wd = {}; list.forEach(h => { const d = new Date(h.t).getDay(); wd[d] = (wd[d] || 0) + 1; });
+    const [topDay, topCount] = Object.entries(wd).sort((a, b) => b[1] - a[1])[0];
+    out.push({ n, name: list[list.length - 1].name, every, since, ratio: since / every, count: days.length,
+      weekday: topCount / list.length >= 0.7 && every >= 6 ? WEEKDAYS[topDay] : null });
+  }
+  return out.sort((a, b) => b.ratio - a.ratio);
+}
+function weekdayItems(wdName) {
+  const wd = WEEKDAYS.indexOf(wdName), since = Date.now() - 8 * 7 * DAY, cnt = {}, names = {};
+  for (const h of S.hist) if (h.t >= since && new Date(h.t).getDay() === wd) { cnt[h.n] = (cnt[h.n] || 0) + 1; names[h.n] = h.name; }
+  return Object.keys(cnt).filter(n => cnt[n] >= 2).sort((a, b) => cnt[b] - cnt[a]).map(n => ({ name: names[n], cat: guessCat(names[n]) }));
+}
+function dueSuggestion() {
+  if (!S.auto) return null;
+  const now = Date.now();
+  return computeHabits().find(h => h.ratio >= 0.85 && !findOpen(h.name) && !(S.snooze[h.n] > now)) || null;
+}
+function frequentSuggestions() {
+  const cnt = {}, names = {};
+  for (const h of S.hist) { cnt[h.n] = (cnt[h.n] || 0) + 1; names[h.n] = h.name; }
+  let list = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(n => names[n]);
+  const seen = new Set();
+  const ok = n => { const k = norm(n); if (seen.has(k) || findOpen(n)) return false; seen.add(k); return true; };
+  list = list.filter(ok);
+  if (list.length < 6) list = list.concat(DEFAULT_SUGG.filter(ok)); // fyll på med vanlige varer til appen har lært mer
+  return list.slice(0, 8);
+}
+
+/* ---------- Ikoner ---------- */
+const I = {
+  plus: (c = 'currentColor', w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+  check: (c = '#fff', w = 14) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>`,
+  chev: `<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6455" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
+  scan: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>`,
+  clock: (c = '#1c2119') => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  share: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c2119" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`,
+  cart: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h11.2L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>`,
+  sun: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f5c542" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
+  search: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg>`,
+  img: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>`,
+  cam: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`,
+  text: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>`,
+  clip: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/></svg>`,
+  back: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1c2119" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`
+};
+
+/* ---------- Visninger ---------- */
+function viewList() {
+  const open = S.items.filter(i => !i.done);
+  const done = S.items.filter(i => i.done);
+  const dateStr = cap(new Date().toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }));
+  const sugg = frequentSuggestions();
+  const due = dueSuggestion();
+  const FRESH_MS = 10 * 60e3;
+
+  const groups = CAT_ORDER.map(cat => {
+    const its = open.filter(i => i.cat === cat);
+    if (!its.length) return '';
+    const isOpen = !S.folded[cat];
+    return `<section class="card ${isOpen ? 'open' : ''}">
+      <button class="ghead" data-act="fold" data-cat="${esc(cat)}" aria-expanded="${isOpen}">
+        <span class="dot" style="background:${CAT_COLOR[cat]}"></span><span class="gname">${esc(cat)}</span>
+        <span class="gcount">${its.length} igjen</span>${I.chev}
+      </button>
+      ${isOpen ? its.map(i => {
+        const fresh = i.src === 'skann' && Date.now() - i.added < FRESH_MS;
+        return `<button class="item ${fresh ? 'fresh' : ''}" data-act="toggle" data-id="${i.id}">
+          <span class="box"></span><span class="iname">${esc(i.name)}</span>
+          ${fresh ? '<span class="tag new">Ny</span>' : ''}${i.missedLast ? '<span class="tag miss">Fant ikke sist</span>' : ''}
+          ${i.qty ? `<span class="qty">${esc(i.qty)}</span>` : ''}</button>`;
+      }).join('') : ''}
+    </section>`;
+  }).join('');
+
+  return `<div class="wrap">
+    <div class="top">
+      <div><p class="eyebrow">${esc(dateStr)} · ${open.length} ${open.length === 1 ? 'vare' : 'varer'} igjen</p><h1>Handleliste</h1></div>
+      <div class="row">
+        <button class="iconbtn" data-act="go" data-view="habits" aria-label="Vanene dine">${I.clock()}</button>
+        <button class="iconbtn" data-act="share" aria-label="Del lista">${I.share}</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <label class="field"><span class="sr">Legg til vare</span>
+        <input id="newItem" placeholder="Legg til vare, f.eks. 2 l melk" enterkeyhint="done" autocomplete="off" value="${esc(UI.draft)}">
+        <button class="addbtn" data-act="add" aria-label="Legg til">${I.plus('#2f6b3f')}</button>
+      </label>
+      <button class="scanbtn" data-act="pick" aria-label="Legg inn fra bilde">${I.scan}</button>
+    </div>
+    ${sugg.length || S.packs.length ? `<div class="chips" aria-label="Faste pakker og ofte kjøpt">${S.packs.map(pk => `<button class="chip pack" data-act="packAdd" data-id="${pk.id}">${I.plus('#fff', 12)}${esc(pk.name)} <span style="opacity:.75">${pk.items.length}</span></button>`).join('')}${sugg.map(n => `<button class="chip" data-act="quick" data-name="${esc(n)}">${I.plus('#2f6b3f', 12)}${esc(n)}</button>`).join('')}</div>` : ''}
+    ${due ? `<div class="card habit">
+      <div class="row" style="align-items:flex-start;gap:12px">
+        <span class="ico">${I.clock('#a15c00')}</span>
+        <div style="flex:1"><div style="font-weight:600">${esc(due.name)} går snart tom</div>
+        <div class="note" style="margin-top:2px">Du kjøper den omtrent hver ${due.every}. dag. Sist for ${due.since} ${due.since === 1 ? 'dag' : 'dager'} siden.</div></div>
+      </div>
+      <div class="row"><button class="btn" style="flex:1" data-act="habitAdd" data-name="${esc(due.name)}">Legg til</button>
+      <button class="btn ghost" style="flex:1" data-act="habitSnooze" data-n="${esc(due.n)}">Ikke nå</button></div>
+    </div>` : ''}
+    ${S.items.length === 0 ? `<div class="empty">Lista er tom.<br>Skriv inn varer over, eller trykk på den grønne knappen for å legge inn fra et bilde, et skjermbilde eller en oppskrift.</div>` : ''}
+    <div class="groups">${groups}</div>
+    ${done.length ? `<button class="donehead" data-act="foldDone">${I.check('#2f6b3f', 18)}<span class="label" style="flex:1">I kurven (${done.length})</span><span class="linkbtn" style="height:auto">${S.showDone ? 'Skjul' : 'Vis'}</span></button>
+      ${S.showDone ? `<div class="donechips">${done.map(i => `<button class="donechip" data-act="toggle" data-id="${i.id}">${esc(i.name)}</button>`).join('')}</div>
+      <button class="linkbtn" data-act="clearDone">Fjern kjøpte varer fra lista</button>` : ''}` : ''}
+    ${open.length >= 2 ? `<div style="text-align:center;margin-top:8px"><button class="linkbtn" data-act="packSave">Lagre lista som fast pakke</button></div>` : ''}
+    ${S.items.length ? '<p class="hint" style="margin-top:4px">Trykk for å krysse av · hold inne for å endre eller slette</p>' : ''}
+  </div>
+  ${open.length ? `<div class="bottom"><div class="inner"><button class="btn big dark" data-act="go" data-view="shop">${I.cart}Start handlemodus</button></div></div>` : ''}`;
+}
+
+function viewShop() {
+  const open = S.items.filter(i => !i.done && !i.missing);
+  const missing = S.items.filter(i => !i.done && i.missing);
+  const done = S.items.filter(i => i.done);
+  const total = S.items.length || 1;
+  const pct = Math.round((done.length + missing.length) / total * 100);
+  open.sort((a, b) => CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat));
+  const wakeTxt = UI.wakeState === 'på' ? 'Skjermen holdes på' : UI.wakeState === 'ikke støttet' ? 'Skjermlås styres av telefonen' : 'Holder skjermen på …';
+
+  if (UI.shopFin) {
+    return `<div class="shop"><div class="wrap" style="display:flex;flex-direction:column;justify-content:center;min-height:100vh;gap:14px">
+      <h1 style="font-size:44px;letter-spacing:-.03em">Ferdig handlet</h1>
+      <p style="margin:0;font-size:17px;color:#c8d1c3;line-height:1.45">${UI.finStats.bought} ${UI.finStats.bought === 1 ? 'vare' : 'varer'} kjøpt.${UI.finStats.missed ? `<br>${UI.finStats.missed} fant du ikke. De står fortsatt på lista til neste gang.` : ''}</p>
+      <button class="btn lime" style="margin-top:12px" data-act="go" data-view="list">Tilbake til lista</button>
+    </div></div>`;
+  }
+  return `<div class="shop"><div class="wrap">
+    <div class="top" style="align-items:center">
+      <button class="exit" data-act="go" data-view="list">Avslutt</button>
+      <span class="pill">${I.sun}${wakeTxt}</span>
+    </div>
+    <h1 style="font-size:34px;margin-top:10px">${done.length} av ${S.items.length}</h1>
+    <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+      ${open.map(i => `<div class="srow">
+        <button class="take" data-act="shopTake" data-id="${i.id}"><span class="sbox"></span>
+          <span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span class="sname">${esc(i.name)}</span><span class="ssub">${esc([i.qty, i.cat].filter(Boolean).join(' · '))}</span></span></button>
+        <button class="miss" data-act="shopMiss" data-id="${i.id}">${I.search}Fant ikke</button>
+      </div>`).join('')}
+      ${!open.length ? `<p style="color:#c8d1c3;font-size:16px;margin:8px 0">Alt er funnet. Trykk «Ferdig handlet».</p>` : ''}
+    </div>
+    ${missing.length ? `<div class="slabel" style="color:#f2a58e">Fant ikke · blir stående til neste tur</div>
+      ${missing.map(i => `<div class="missrow"><span style="flex:1;font-size:16px;color:#d9c0b7">${esc(i.name)}</span><button class="exit" style="color:#f1f4ee;padding:0 12px" data-act="shopUnmiss" data-id="${i.id}">Angre</button></div>`).join('')}` : ''}
+    ${done.length ? `<div class="slabel" style="color:#9fd8a9">I kurven (${done.length})</div>
+      <div class="donechips">${done.map(i => `<button class="sdone" data-act="shopUndo" data-id="${i.id}">${esc(i.name)}</button>`).join('')}</div>` : ''}
+  </div>
+  <div class="bottom"><div class="inner"><button class="btn lime" data-act="shopFinish">Ferdig handlet</button></div></div></div>`;
+}
+
+function viewScan() {
+  const sc = UI.scan;
+  const busy = sc.images.some(i => i.status === 'venter' || i.status === 'leser');
+  const on = sc.items.filter(i => i.on);
+  const groups = CAT_ORDER.map(cat => {
+    const its = sc.items.filter(i => i.cat === cat);
+    if (!its.length) return '';
+    return `<section style="display:flex;flex-direction:column;gap:6px">
+      <div class="label" style="display:flex;align-items:center;gap:8px"><span class="dot" style="width:8px;height:8px;background:${CAT_COLOR[cat]}"></span>${esc(cat)}</div>
+      <div class="card">${its.map(i => `<button class="srcitem" data-act="scanToggle" data-id="${i.id}" aria-pressed="${i.on}">
+        <span class="box ${i.on ? 'on' : ''}">${i.on ? I.check() : ''}</span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:15px;${i.on ? '' : 'color:#8b9386'}">${esc(i.name)} <span class="qty">${esc(i.qty)}</span></span>
+          <span class="sub ${i.dup || i.heading ? 'dup' : ''}">${i.dup ? 'Står allerede på lista' : i.heading ? 'Ser ut som en overskrift' : 'Fra ' + esc(i.src)}</span>
+        </span></button>`).join('')}</div>
+    </section>`;
+  }).join('');
+
+  const textMode = sc.mode === 'text' && !sc.images.length;
+  const textBox = `<textarea id="pasteText" style="min-height:${textMode ? 200 : 110}px" placeholder="Lim inn en handleliste, en oppskrift eller en melding, f.eks.&#10;&#10;Kan du kjøpe melk, egg og brød på vei hjem? Og litt kaffe.&#10;&#10;400 g kjøttdeig&#10;2 bx hakkede tomater"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" style="flex:1" data-act="parsePaste">Finn varer i teksten</button>
+      <button class="btn ghost" data-act="pasteInto">${I.clip.replace('width="22" height="22"', 'width="18" height="18"')}<span class="sr">Lim inn fra utklippstavlen</span></button></div>`;
+  return `<div class="wrap">
+    <div class="top" style="align-items:center">
+      <button class="iconbtn" data-act="go" data-view="list" aria-label="Avbryt">${I.back}</button>
+      <span style="font-weight:600;font-size:16px">${textMode ? 'Lim inn tekst' : 'Skann bilder'}</span>
+      <span style="width:44px"></span>
+    </div>
+    ${textMode ? `<div style="margin-top:16px">${textBox}<p class="note">Appen plukker ut varene og hopper over vanlige setninger og fremgangsmåter. Du kan lime inn flere ganger.</p></div>` : `<div class="thumbs">
+      ${sc.images.map(im => `<figure class="thumb" style="margin:0"><div class="img" style="background-image:url('${im.url}')">
+        <span class="st">${im.status === 'leser' ? 'Leser … ' + (im.progress || 0) + ' %' : im.status === 'venter' ? 'Venter' : im.status === 'feil' ? 'Kunne ikke lese' : im.found + ' varer'}</span></div>
+        <figcaption class="cap">${esc(im.label)}</figcaption></figure>`).join('')}
+      <button class="addimg" data-act="pick">${I.img}Flere bilder</button>
+    </div>`}
+    ${sc.images.some(i => i.status === 'feil') ? `<p class="note" style="color:#b42318">${esc(sc.images.find(i => i.status === 'feil').err || 'Noe gikk galt.')} Du kan skrive eller lime inn teksten under i stedet.</p>` : ''}
+    <div style="margin-top:20px">
+      <h1 style="font-size:24px">${busy ? 'Leser bildene …' : sc.items.length ? `Fant ${sc.items.length} ${sc.items.length === 1 ? 'vare' : 'varer'}` : textMode ? '' : 'Ingen varer funnet ennå'}</h1>
+      ${sc.items.length || !textMode ? `<p class="note">Varene sorteres etter kategori. Fjern haken på det du ikke trenger.${textMode ? '' : ' Håndskrift kan bli lest feil, så se over lista.'}</p>` : ''}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;margin-top:16px">${groups}</div>
+    ${textMode ? '' : `<details style="margin-top:20px"><summary style="font-size:14px;font-weight:600;color:#2f6b3f;cursor:pointer;min-height:44px;display:flex;align-items:center">Skriv eller lim inn tekst i stedet</summary>
+      ${textBox}
+    </details>`}
+  </div>
+  <div class="bottom"><div class="inner"><button class="btn big" data-act="scanAdd" ${on.length ? '' : 'disabled style="opacity:.5"'}>Legg til ${on.length} ${on.length === 1 ? 'vare' : 'varer'}</button></div></div>`;
+}
+
+function viewHabits() {
+  const hs = computeHabits();
+  const pattern = hs.find(h => h.weekday);
+  return `<div class="wrap">
+    <div class="top" style="align-items:center">
+      <button class="iconbtn" data-act="go" data-view="list" aria-label="Tilbake">${I.back}</button><span style="width:44px"></span>
+    </div>
+    <h1 style="margin-top:12px">Vanene dine</h1>
+    <p class="note">Appen lærer av det du krysser av. Når en vare har blitt kjøpt minst tre ganger, ser den hvor ofte du trenger den og foreslår den før den går tom.</p>
+    <div class="card" style="margin-top:16px;padding:4px 16px">
+      <div class="row" style="min-height:56px"><span style="flex:1;font-weight:600">Foreslå varer automatisk</span>
+      <button class="switch" role="switch" aria-checked="${S.auto}" aria-label="Foreslå varer automatisk" data-act="autoToggle"><span></span></button></div>
+    </div>
+    ${pattern ? (() => { const wdItems = weekdayItems(pattern.weekday); return `<div class="card" style="margin-top:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+      <div style="font-weight:600">På ${pattern.weekday} kjøper du ofte ${esc(wdItems.slice(0, 5).map(x => x.name.toLowerCase()).join(', '))}</div>
+      <p class="note" style="margin:0">Basert på kjøpene dine de siste ukene.</p>
+      <button class="btn" style="align-self:flex-start" data-act="packFromPattern" data-wd="${pattern.weekday}">Lag fast pakke</button></div>`; })() : ''}
+    ${S.packs.length ? `<div class="label" style="margin:22px 0 8px">Faste pakker</div><div class="card">${S.packs.map(pk => `<div class="hrow"><div class="row"><span style="flex:1;font-weight:600">${esc(pk.name)}</span><button class="linkbtn" style="color:#b42318" data-act="packDel" data-id="${pk.id}">Slett</button></div><span class="sub">${esc(pk.items.map(i => i.name).join(', '))}</span></div>`).join('')}</div>` : ''}
+    <div class="label" style="margin:22px 0 8px">Kjøpsrytme</div>
+    ${hs.length ? `<div class="card">${hs.map(h => {
+      const r = h.ratio, left = h.every - h.since;
+      const status = r >= 0.85 ? 'Snart tom' : left <= 2 ? `Om ${left} ${left === 1 ? 'dag' : 'dager'}` : 'Nylig kjøpt';
+      const st = r >= 0.85 ? 'background:#fff4db;color:#8a4b00' : 'background:#e8efe3;color:#2f6b3f';
+      return `<div class="hrow"><div class="row"><span style="flex:1;font-weight:600">${esc(h.name)}</span><span class="tag" style="${st}">${status}</span></div>
+        <div class="hbar"><div style="width:${Math.min(100, Math.round(r * 100))}%;background:${r >= 0.85 ? '#d68a1c' : '#2f6b3f'}"></div></div>
+        <span class="sub">Omtrent hver ${h.every}. dag · sist for ${h.since} ${h.since === 1 ? 'dag' : 'dager'} siden</span></div>`;
+    }).join('')}</div>`
+    : `<div class="card" style="padding:18px 16px"><p class="note" style="margin:0">Ingen vaner ennå. Fortsett å bruke lista som vanlig, så dukker de opp her etter noen handleturer.</p></div>`}
+    ${S.hist.length ? `<button class="linkbtn" style="margin-top:14px" data-act="resetHabits">Nullstill historikken</button>` : ''}
+    <p class="hint" style="margin-top:28px">Handleliste versjon ${APP_VERSION}</p>
+  </div>`;
+}
+
+function openEdit(id) {
+  const it = S.items.find(i => i.id === id); if (!it) return;
+  $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><form class="sheet" id="editForm">
+    <div style="font-size:18px;font-weight:700">Endre vare</div>
+    <label>Navn<input name="name" value="${esc(it.name)}" required></label>
+    <label>Mengde<input name="qty" value="${esc(it.qty)}" placeholder="f.eks. 2 l"></label>
+    <label>Kategori<select name="cat">${CAT_ORDER.map(c => `<option ${c === it.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <div class="row"><button type="button" class="btn danger" style="flex:1" data-del="${it.id}">Slett</button><button class="btn" style="flex:2">Lagre</button></div>
+  </form></div>`;
+  const f = $('#editForm');
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(f);
+    const name = cap(String(fd.get('name')).trim()) || it.name, cat = String(fd.get('cat'));
+    if (cat !== it.cat || norm(name) !== norm(it.name)) S.catMap[norm(name)] = cat; // appen husker valget ditt
+    Object.assign(it, { name, qty: String(fd.get('qty')).trim(), cat });
+    save(); closeSheet(); render();
+  });
+  f.querySelector('[data-del]').addEventListener('click', () => {
+    const idx = S.items.indexOf(it); S.items.splice(idx, 1); save(); closeSheet(); render();
+    toast(`${it.name} er slettet`, () => { S.items.splice(idx, 0, it); save(); render(); });
+  });
+}
+function closeSheet() { $('#sheetRoot').innerHTML = ''; }
+
+let toastTimer;
+function toast(msg, undo) {
+  clearTimeout(toastTimer);
+  const t = $('#toast');
+  t.innerHTML = `<div class="toast"><span style="flex:1">${esc(msg)}</span>${undo ? '<button id="undoBtn">Angre</button>' : ''}</div>`;
+  if (undo) $('#undoBtn').onclick = () => { undo(); t.innerHTML = ''; };
+  toastTimer = setTimeout(() => { t.innerHTML = ''; }, 5000);
+}
+
+/* ---------- Render ---------- */
+function render() {
+  const app = $('#app');
+  const hadFocus = document.activeElement && document.activeElement.id === 'newItem';
+  const paste = $('#pasteText') ? $('#pasteText').value : null;
+  const detailsOpen = $('details') ? $('details').open : false;
+  app.innerHTML = UI.view === 'shop' ? viewShop() : UI.view === 'scan' ? viewScan() : UI.view === 'habits' ? viewHabits() : viewList();
+  document.body.style.background = UI.view === 'shop' ? '#10140f' : '';
+  document.querySelector('meta[name=theme-color]').content = UI.view === 'shop' ? '#10140f' : '#f6f7f4';
+  const inp = $('#newItem');
+  if (inp) {
+    inp.addEventListener('input', () => { UI.draft = inp.value; });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitDraft(); } });
+    inp.addEventListener('paste', e => {
+      const t = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (t && (/\n/.test(t.trim()) || t.length > 60)) { e.preventDefault(); openTextMode(t); }
+    });
+    if (hadFocus) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+  if (paste !== null && $('#pasteText')) $('#pasteText').value = paste;
+  const ta = $('#pasteText');
+  if (ta) ta.addEventListener('paste', () => setTimeout(() => {
+    const txt = ta.value; if (!txt.trim()) return;
+    const found = linesToItems(txt, 'innlimt tekst', true); addScanned(found); ta.value = ''; render();
+    toast(found.length ? `Fant ${found.length} ${found.length === 1 ? 'vare' : 'varer'} i teksten` : 'Fant ingen varer. Prøv én vare per linje.');
+  }, 50));
+  if (detailsOpen && $('details')) $('details').open = true;
+}
+
+function submitDraft() {
+  const parts = splitInput(UI.draft).map(parseItem).filter(Boolean);
+  if (!parts.length) return;
+  const ids = addItems(parts, 'hånd');
+  UI.draft = '';
+  render();
+  const inp = $('#newItem'); if (inp) inp.focus();
+  if (ids.length > 1) toast(`${ids.length} varer lagt til og sortert`);
+}
+
+/* ---------- Handlemodus: hold skjermen på ---------- */
+async function wakeOn() {
+  if (!('wakeLock' in navigator)) { UI.wakeState = 'ikke støttet'; return; }
+  try {
+    UI.wake = await navigator.wakeLock.request('screen');
+    UI.wakeState = 'på';
+    UI.wake.addEventListener('release', () => { if (UI.view === 'shop') UI.wakeState = 'av'; });
+  } catch (e) { UI.wakeState = 'ikke støttet'; }
+  if (UI.view === 'shop') render();
+}
+function wakeOff() { if (UI.wake) { UI.wake.release().catch(() => {}); UI.wake = null; } UI.wakeState = 'av'; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && UI.view === 'shop' && !UI.shopFin) wakeOn(); });
+
+function go(view) {
+  if (UI.view === 'shop' && view !== 'shop') { wakeOff(); S.items.forEach(i => { delete i.missing; }); save(); }
+  if (view === 'shop') { UI.shopFin = false; wakeOn(); }
+  if (view !== 'scan') UI.scan = null;
+  UI.view = view; window.scrollTo(0, 0); render();
+  if (view === 'shop') { clearTimeout(toastTimer); $('#toast').innerHTML = ''; }
+}
+
+/* ---------- Skanning (tekstgjenkjenning i nettleseren) ---------- */
+let tessPromise = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tessPromise) tessPromise = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = TESS_URL; s.onload = res;
+    s.onerror = () => { tessPromise = null; rej(new Error('Fikk ikke lastet tekstgjenkjenningen. Sjekk at du er på nett.')); };
+    document.head.appendChild(s);
+  });
+  return tessPromise;
+}
+// Linjer som typisk hører til telefonens skjerm og ikke til selve lista (klokke, batteri, knapper i apper)
+const UI_LINE = /^(\d{1,2}[:.]\d{2}|\d{1,3}\s?%|lte|4g|5g|wi-?fi|notater|notes|ferdig|done|del|rediger|edit|tilbake|søk|i dag|i går|påminnelser|reminders|meldinger|imessage|send|skriv en melding|melding|google keep|keep|lagt til|sist endret|redigert|avbryt|ok|mer|legg til|ny liste|delt med|listevisning|alle|vis mer|kopier|svar)$/i;
+const SKIP_LINE = /^(ingredienser|ingredients|fremgangsm|slik gjør|porsjon|tid\b|tilberedning|instruksjon|steg\b|tips|serveres|kcal|næringsinnhold|sum\b|totalt|handleliste)/i;
+// Ord som ofte står rundt varene i en melding: «Kan du kjøpe …», «husk …», «på vei hjem»
+const FILLER_START = /^(?:(?:hei|heisann|hallo|ok|og|også|så|eller|kan du|kunne du|vil du|gidder du|husk å|husk|ikke glem|vi trenger|jeg trenger|trenger|vi må ha|må ha|vi er tomme for|tomme for|tom for|vi mangler|mangler|kjøp|kjøpe|kjøpt|handle|ta med|plukk med|få med|hent|litt|noe|noen|en|et|ei|to|tre|mer|flere|nye?|pakke med)\s+)+/i;
+const FILLER_END = /\s+(?:på vei hjem|på veien hjem|i dag|i kveld|til middag|til helga|til helgen|også|takk|da|hvis du rekker|om du rekker|hvis du har tid)$/i;
+const WORD_NUM = { en: 1, ett: 1, ei: 1, et: 1, to: 2, tre: 3, fire: 4, fem: 5, seks: 6, sju: 7, syv: 7, åtte: 8, ni: 9, ti: 10, tolv: 12 };
+function looseChunks(line) {
+  // Del opp en setning i mulige varer og fjern fyllord
+  return line.split(/[,.;:!?()]|\s+og\s+|\s+eller\s+|\s+\+\s+|\s+&\s+/i).map(c => {
+    let t = c.trim();
+    const m = t.match(/^(en|ett|ei|et|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|tolv)\s+(.+)$/i);
+    let lead = '';
+    if (m && !/^(kan|vil|husk)/i.test(m[2])) { lead = WORD_NUM[m[1].toLowerCase()] + ' '; t = m[2]; }
+    for (let k = 0; k < 3; k++) t = t.replace(FILLER_START, '').replace(FILLER_END, '').trim();
+    return (lead && /^[a-zæøå]/i.test(t) ? lead : '') + t;
+  }).filter(t => t && t.split(/\s+/).length <= 4 && !/^(du|jeg|vi|det|den|som|med|til|for|på|i|av|at|hei|heisann|hallo|takk|tusen takk|mvh|klem|ok|ja|nei)$/i.test(t));
+}
+function linesToItems(text, src, loose) {
+  const out = [];
+  let first = true, inMethod = false;
+  for (let line of String(text).split(/\n/)) {
+    line = line.replace(/[|_~^`´"“”]+/g, ' ').replace(/\s+/g, ' ').trim();
+    // Hopp over fremgangsmåten i en oppskrift, helt til neste ingrediensliste
+    if (/^(fremgangsm|slik gjør|tilberedning|instruksjon|framgangsm)/i.test(line)) { inMethod = true; continue; }
+    if (/^ingredienser/i.test(line)) { inMethod = false; continue; }
+    if (inMethod) continue;
+    if (/\bporsjon(er)?\b|^ca\.?\s*\d+\s*min|\bminutter\b/i.test(line)) continue;
+    line = line.replace(/\s*[>›»]+$/, '').replace(/^\s*[<‹«]+\s*/, '').trim();
+    if (loose && (line.length > 48 || /[.!?]\s|\?$|\b(kan du|husk|trenger|kjøp|mangler|tom for|tomme for)\b/i.test(line)) && !SKIP_LINE.test(line)) {
+      // Lengre tekst eller melding: plukk varene ut av setningen
+      if (/^\d+[.)]\s+[A-ZÆØÅ][a-zæøå]+(\s+\S+){4,}/.test(line)) continue; // nummerert fremgangsmåte
+      if (line.split(/\s+/).length > 30) continue;
+      for (const c of looseChunks(line)) { const p = parseItem(c); if (p && p.name.length <= 32 && !UI_LINE.test(p.name)) out.push({ ...p, src }); }
+      first = false; continue;
+    }
+    if (line.length < 2 || line.length > 48 || SKIP_LINE.test(line) || UI_LINE.test(line)) continue;
+    if (/^\d{1,2}[:.]\d{2}\b/.test(line) || /\b(i dag|i går)\s+\d{1,2}[:.]\d{2}/i.test(line)) continue;
+    if (/\?$/.test(line) && line.split(' ').length > 3) continue; // spørsmål i en melding
+    if ((line.match(/[a-zæøå]/gi) || []).length < 2) continue;
+    if (/\.\s+[A-ZÆØÅ]/.test(line)) continue; // ser ut som en setning
+    for (const part of line.split(/,|;/)) {
+      const p = parseItem(part);
+      if (p && p.name.length <= 32) out.push({ ...p, src, first: first && !p.qty });
+    }
+    first = false;
+  }
+  return out;
+}
+function addScanned(found) {
+  const sc = UI.scan;
+  for (const f of found) {
+    if (sc.items.some(i => norm(i.name) === norm(f.name))) continue;
+    const dup = !!findOpen(f.name), cat = guessCat(f.name);
+    const heading = f.first && cat === 'Annet'; // første linje uten mengde er ofte en overskrift
+    sc.items.push({ id: uid(), name: f.name, qty: f.qty, cat, src: f.src, dup, heading, on: !dup && !heading });
+  }
+}
+async function handleFiles(files) {
+  if (!files || !files.length) return;
+  if (UI.view !== 'scan' || !UI.scan) { UI.scan = { images: [], items: [] }; UI.view = 'scan'; window.scrollTo(0, 0); }
+  const fresh = [...files].map((f, k) => ({ file: f, url: URL.createObjectURL(f), status: 'venter', label: 'Bilde ' + (UI.scan.images.length + k + 1), found: 0 }));
+  UI.scan.images.push(...fresh);
+  render();
+  for (const im of fresh) {
+    im.status = 'leser'; render();
+    try {
+      await loadTesseract();
+      let last = 0;
+      const r = await window.Tesseract.recognize(im.file, 'nor', { logger: m => {
+        if (m.status === 'recognizing text') { const p = Math.round(m.progress * 100); if (p - last >= 10) { last = p; im.progress = p; if (UI.view === 'scan') render(); } }
+      } });
+      const found = linesToItems(r.data.text, im.label.toLowerCase());
+      im.found = found.length; im.status = 'ferdig';
+      if (UI.scan) addScanned(found);
+    } catch (e) { im.status = 'feil'; im.err = e.message; }
+    if (UI.view === 'scan') render();
+  }
+}
+['galleryInput', 'cameraInput'].forEach(id => $('#' + id).addEventListener('change', e => { closeSheet(); handleFiles(e.target.files); e.target.value = ''; }));
+
+/* Lim inn bilde (skjermbilde kopiert på telefonen eller PC) */
+document.addEventListener('paste', e => {
+  if (e.target && (e.target.id === 'newItem' || e.target.id === 'pasteText')) return;
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); closeSheet(); handleFiles(files); }
+});
+async function pasteFromClipboard() {
+  closeSheet();
+  try {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      const items = await navigator.clipboard.read();
+      const files = [];
+      for (const it of items) {
+        const type = it.types.find(t => t.startsWith('image/'));
+        if (type) { const blob = await it.getType(type); files.push(new File([blob], 'utklipp.png', { type })); }
+      }
+      if (files.length) { handleFiles(files); return; }
+      const withText = items.find(it => it.types.includes('text/plain'));
+      if (withText) return pasteText(await (await withText.getType('text/plain')).text());
+    } else { openTextMode(); toast('Hold fingeren i tekstfeltet og velg «Lim inn»'); return; }
+    toast('Fant ikke noe bilde i utklippstavlen');
+  } catch (err) { openTextMode(); toast('Hold fingeren i tekstfeltet og velg «Lim inn»'); }
+}
+function pasteText(txt) {
+  if (!txt || !txt.trim()) { toast('Utklippstavlen er tom'); return; }
+  if (!UI.scan) UI.scan = { images: [], items: [], mode: 'text' };
+  UI.view = 'scan'; addScanned(linesToItems(txt, 'innlimt tekst', true)); window.scrollTo(0, 0); render();
+}
+function openTextMode(prefill) {
+  closeSheet();
+  UI.scan = { images: [], items: [], mode: 'text' }; UI.view = 'scan'; window.scrollTo(0, 0); render();
+  const ta = $('#pasteText');
+  if (prefill) { addScanned(linesToItems(prefill, 'innlimt tekst', true)); render(); }
+  else if (ta) ta.focus();
+}
+function openPicker() {
+  $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><div class="sheet">
+    <div style="font-size:18px;font-weight:700">Legg inn fra bilde</div>
+    <p class="note" style="margin:-6px 0 0">Handlelapp, oppskrift eller skjermbilde av en liste fra Notater, Keep eller en melding.</p>
+    <label class="pickopt" for="galleryInput" role="button" tabindex="0">${I.img}<span><b>Velg fra bildene dine</b><br><span class="sub">Skjermbilder og bilder du har tatt, flere om gangen</span></span></label>
+    <label class="pickopt" for="cameraInput" role="button" tabindex="0">${I.cam}<span><b>Ta bilde nå</b><br><span class="sub">Av en lapp eller en side i kokeboka</span></span></label>
+    <button class="pickopt" data-act="pickText">${I.text}<span><b>Lim inn eller skriv tekst</b><br><span class="sub">En lengre liste, en oppskrift eller en melding</span></span></button>
+    <button class="pickopt" data-act="pickPaste">${I.clip}<span><b>Lim inn kopiert bilde</b><br><span class="sub">Et bilde du har kopiert fra en annen app</span></span></button>
+  </div></div>`;
+}
+
+/* ---------- Klikk og hold inne ---------- */
+let lpTimer = null, lpFired = false, lpStart = null;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.item[data-id], .donechip[data-id]');
+  lpFired = false; if (!el || UI.view !== 'list') return;
+  lpStart = [e.clientX, e.clientY];
+  lpTimer = setTimeout(() => { lpFired = true; if (navigator.vibrate) navigator.vibrate(15); openEdit(el.dataset.id); }, 480);
+});
+document.addEventListener('pointermove', e => { if (lpTimer && lpStart && Math.hypot(e.clientX - lpStart[0], e.clientY - lpStart[1]) > 10) { clearTimeout(lpTimer); lpTimer = null; } });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { clearTimeout(lpTimer); lpTimer = null; }));
+document.addEventListener('contextmenu', e => { const el = e.target.closest('.item[data-id]'); if (el) { e.preventDefault(); lpFired = true; openEdit(el.dataset.id); } });
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (lpFired) { lpFired = false; if (el.dataset.act === 'toggle') return; }
+  const d = el.dataset, item = id => S.items.find(i => i.id === id);
+  switch (d.act) {
+    case 'toggle': toggleItem(d.id); break;
+    case 'add': submitDraft(); break;
+    case 'quick': addItems([parseItem(d.name)], 'forslag'); render(); break;
+    case 'packAdd': {
+      const pk = S.packs.find(x => x.id === d.id); if (!pk) break;
+      const ids = addItems(pk.items.map(i => ({ name: i.name, qty: i.qty })), 'pakke'); render();
+      toast(ids.length ? `${pk.name}: ${ids.length} ${ids.length === 1 ? 'vare' : 'varer'} lagt til` : `Alt fra ${pk.name} står allerede på lista`,
+        ids.length ? () => { S.items = S.items.filter(i => !ids.includes(i.id)); save(); render(); } : null);
+      break;
+    }
+    case 'packSave': {
+      const name = (prompt('Hva skal pakken hete? (f.eks. Fredagstaco)') || '').trim(); if (!name) break;
+      S.packs.push({ id: uid(), name: cap(name), items: S.items.filter(i => !i.done).map(i => ({ name: i.name, qty: i.qty, cat: i.cat })) });
+      save(); render(); toast(`Lagret «${cap(name)}». Trykk på den i lista neste gang.`); break;
+    }
+    case 'packFromPattern': {
+      const its = weekdayItems(d.wd); if (!its.length) break;
+      const name = (prompt('Navn på pakken:', 'Fast på ' + d.wd) || '').trim(); if (!name) break;
+      S.packs.push({ id: uid(), name: cap(name), items: its.map(i => ({ name: i.name, qty: '', cat: i.cat })) });
+      save(); render(); toast(`Lagret «${cap(name)}»`); break;
+    }
+    case 'packDel': {
+      const idx = S.packs.findIndex(x => x.id === d.id); const pk = S.packs[idx]; S.packs.splice(idx, 1); save(); render();
+      toast(`${pk.name} er slettet`, () => { S.packs.splice(idx, 0, pk); save(); render(); }); break;
+    }
+    case 'fold': S.folded[d.cat] = !S.folded[d.cat]; save(); render(); break;
+    case 'foldDone': S.showDone = !S.showDone; save(); render(); break;
+    case 'clearDone': {
+      const removed = S.items.filter(i => i.done); S.items = S.items.filter(i => !i.done); save(); render();
+      toast(`${removed.length} kjøpte varer fjernet`, () => { S.items.push(...removed); save(); render(); });
+      break;
+    }
+    case 'habitAdd': addItems([parseItem(d.name)], 'vane'); render(); break;
+    case 'habitSnooze': S.snooze[d.n] = Date.now() + 2 * DAY; save(); render(); break;
+    case 'autoToggle': S.auto = !S.auto; save(); render(); break;
+    case 'resetHabits': if (confirm('Slette all kjøpshistorikk? Appen må da lære vanene dine på nytt.')) { S.hist = []; S.snooze = {}; save(); render(); } break;
+    case 'go': go(d.view); break;
+    case 'pick': openPicker(); break;
+    case 'pickGallery': $('#galleryInput').click(); break;
+    case 'pickCamera': $('#cameraInput').click(); break;
+    case 'pickPaste': pasteFromClipboard(); break;
+    case 'pickText': openTextMode(); break;
+    case 'share': shareList(); break;
+    case 'closeSheet': if (e.target === el) closeSheet(); break;
+    // Handlemodus
+    case 'shopTake': { const it = item(d.id); it.done = true; recordBuy(it); it.missedLast = false; save(); render(); break; }
+    case 'shopMiss': item(d.id).missing = true; render(); break;
+    case 'shopUnmiss': delete item(d.id).missing; render(); break;
+    case 'shopUndo': { const it = item(d.id); it.done = false; unrecord(it.name); save(); render(); break; }
+    case 'shopFinish': {
+      const bought = S.items.filter(i => i.done), missed = S.items.filter(i => i.missing);
+      missed.forEach(i => { i.missedLast = true; delete i.missing; });
+      S.items = S.items.filter(i => !i.done);
+      UI.finStats = { bought: bought.length, missed: missed.length };
+      UI.shopFin = true; wakeOff(); save(); window.scrollTo(0, 0); render(); break;
+    }
+    // Skann
+    case 'scanToggle': { const it = UI.scan.items.find(i => i.id === d.id); it.on = !it.on; render(); break; }
+    case 'parsePaste': {
+      const txt = $('#pasteText').value;
+      if (!txt.trim()) { $('#pasteText').focus(); break; }
+      const found = linesToItems(txt, 'innlimt tekst', true); addScanned(found); $('#pasteText').value = ''; render();
+      if (!found.length) toast('Fant ingen varer i teksten. Prøv én vare per linje.');
+      break;
+    }
+    case 'pasteInto': {
+      (async () => { try { const t = await navigator.clipboard.readText(); if (t) { const ta = $('#pasteText'); ta.value = (ta.value ? ta.value + '\n' : '') + t; ta.focus(); } else toast('Utklippstavlen er tom'); }
+        catch (err) { toast('Hold fingeren i tekstfeltet og velg «Lim inn»'); $('#pasteText').focus(); } })();
+      break;
+    }
+    case 'scanAdd': {
+      const on = UI.scan.items.filter(i => i.on);
+      const ids = addItems(on.map(i => ({ name: i.name, qty: i.qty, cat: i.cat })), 'skann');
+      S.folded = {}; save(); go('list');
+      toast(`${ids.length} ${ids.length === 1 ? 'vare' : 'varer'} lagt inn og sortert`, () => { S.items = S.items.filter(i => !ids.includes(i.id)); save(); render(); });
+      break;
+    }
+  }
+});
+
+async function shareList() {
+  const open = S.items.filter(i => !i.done);
+  if (!open.length) { toast('Lista er tom'); return; }
+  const text = CAT_ORDER.map(cat => {
+    const its = open.filter(i => i.cat === cat); if (!its.length) return '';
+    return cat + '\n' + its.map(i => '☐ ' + i.name + (i.qty ? ' (' + i.qty + ')' : '')).join('\n');
+  }).filter(Boolean).join('\n\n');
+  try {
+    if (navigator.share) await navigator.share({ title: 'Handleliste', text });
+    else { await navigator.clipboard.writeText(text); toast('Lista er kopiert'); }
+  } catch (e) { /* avbrutt */ }
+}
+
+render();
+
+/* ---------- Installert app: virker uten nett og oppdaterer seg selv ---------- */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  let wantsUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (wantsUpdate) { wantsUpdate = false; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const offer = w => {
+      const t = $('#toast');
+      t.innerHTML = `<div class="toast"><span style="flex:1">Ny versjon av appen er klar</span><button id="updBtn">Oppdater</button></div>`;
+      $('#updBtn').onclick = () => { t.innerHTML = ''; wantsUpdate = true; w.postMessage('skipWaiting'); };
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); });
+    });
+    // Se etter ny versjon hver gang appen åpnes igjen
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>
