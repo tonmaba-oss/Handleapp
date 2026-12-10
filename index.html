@@ -121,7 +121,9 @@ textarea:focus{border-color:var(--accent)}
 .toast button{border:0;background:transparent;color:#9fd8a9;font-weight:600;height:36px;padding:0 10px}
 .pickopt{cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;border:1px solid #e6e9e2;border-radius:14px;background:#fff;text-align:left;font-size:15px;line-height:1.35;color:var(--ink)}
 .pickopt svg{flex:none;color:#2f6b3f}
-.chip.pack{background:var(--accent);color:#fff;border:0;font-weight:600}
+.chip.fixed{border:1.5px solid var(--accent);color:var(--accent);font-weight:600;background:var(--accent-soft)}
+.chip .cnt{background:var(--accent);color:#fff;border-radius:9px;padding:1px 7px;font-size:11px}
+.srcitem svg{flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -139,7 +141,7 @@ textarea:focus{border-color:var(--accent)}
    Alt lagres lokalt i nettleseren (localStorage).
    ========================================================= */
 
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 const STORE_KEY = 'handleliste-v1';
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 
@@ -324,6 +326,10 @@ const I = {
   cam: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`,
   text: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>`,
   clip: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/></svg>`,
+  dots: `<svg width="20" height="20" viewBox="0 0 24 24" fill="#1c2119" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`,
+  repeat: (c = '#2f6b3f', w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>`,
+  list: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f6b3f" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>`,
+  trash: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`,
   back: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1c2119" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`
 };
 
@@ -359,8 +365,7 @@ function viewList() {
     <div class="top">
       <div><p class="eyebrow">${esc(dateStr)} · ${open.length} ${open.length === 1 ? 'vare' : 'varer'} igjen</p><h1>Handleliste</h1></div>
       <div class="row">
-        <button class="iconbtn" data-act="go" data-view="habits" aria-label="Vanene dine">${I.clock()}</button>
-        <button class="iconbtn" data-act="share" aria-label="Del lista">${I.share}</button>
+        <button class="iconbtn" data-act="menu" aria-label="Meny">${I.dots}</button>
       </div>
     </div>
     <div class="row" style="margin-top:16px">
@@ -370,7 +375,7 @@ function viewList() {
       </label>
       <button class="scanbtn" data-act="pick" aria-label="Legg inn fra bilde">${I.scan}</button>
     </div>
-    ${sugg.length || S.packs.length ? `<div class="chips" aria-label="Faste pakker og ofte kjøpt">${S.packs.map(pk => `<button class="chip pack" data-act="packAdd" data-id="${pk.id}">${I.plus('#fff', 12)}${esc(pk.name)} <span style="opacity:.75">${pk.items.length}</span></button>`).join('')}${sugg.map(n => `<button class="chip" data-act="quick" data-name="${esc(n)}">${I.plus('#2f6b3f', 12)}${esc(n)}</button>`).join('')}</div>` : ''}
+    ${`<div class="chips" aria-label="Faste innkjøp og ofte kjøpt"><button class="chip fixed" data-act="go" data-view="fixed">${I.repeat('#2f6b3f', 14)}Faste innkjøp${S.packs.length ? ` <span class="cnt">${S.packs.length}</span>` : ''}</button>${sugg.map(n => `<button class="chip" data-act="quick" data-name="${esc(n)}">${I.plus('#2f6b3f', 12)}${esc(n)}</button>`).join('')}</div>`}
     ${due ? `<div class="card habit">
       <div class="row" style="align-items:flex-start;gap:12px">
         <span class="ico">${I.clock('#a15c00')}</span>
@@ -385,9 +390,6 @@ function viewList() {
     ${done.length ? `<button class="donehead" data-act="foldDone">${I.check('#2f6b3f', 18)}<span class="label" style="flex:1">I kurven (${done.length})</span><span class="linkbtn" style="height:auto">${S.showDone ? 'Skjul' : 'Vis'}</span></button>
       ${S.showDone ? `<div class="donechips">${done.map(i => `<button class="donechip" data-act="toggle" data-id="${i.id}">${esc(i.name)}</button>`).join('')}</div>
       <button class="linkbtn" data-act="clearDone">Fjern kjøpte varer fra lista</button>` : ''}` : ''}
-    ${S.items.length ? `<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:8px">
-      ${open.length >= 2 ? '<button class="linkbtn" data-act="packSave">Lagre lista som fast pakke</button>' : ''}
-      <button class="linkbtn" style="color:#b42318" data-act="clearAll">Tøm lista</button></div>` : ''}
     ${S.items.length ? '<p class="hint" style="margin-top:4px">Trykk for å krysse av · hold inne for å endre eller slette</p>' : ''}
   </div>
   ${open.length ? `<div class="bottom"><div class="inner"><button class="btn big dark" data-act="go" data-view="shop">${I.cart}Start handlemodus</button></div></div>` : ''}`;
@@ -479,6 +481,93 @@ function viewScan() {
   <div class="bottom"><div class="inner"><button class="btn big" data-act="scanAdd" ${on.length ? '' : 'disabled style="opacity:.5"'}>Legg til ${on.length} ${on.length === 1 ? 'vare' : 'varer'}</button></div></div>`;
 }
 
+function viewFixed() {
+  const open = S.items.filter(i => !i.done);
+  const hs = computeHabits(); const pattern = hs.find(h => h.weekday);
+  const patItems = pattern ? weekdayItems(pattern.weekday) : [];
+  return `<div class="wrap">
+    <div class="top" style="align-items:center">
+      <button class="iconbtn" data-act="go" data-view="list" aria-label="Tilbake">${I.back}</button>
+      <button class="btn" data-act="packNew" style="display:flex;align-items:center;gap:6px">${I.plus('#fff', 16)}Ny</button>
+    </div>
+    <h1 style="margin-top:12px">Faste innkjøp</h1>
+    <p class="note">Varer du kjøper igjen og igjen, samlet i lister. Velg en liste og legg det du trenger inn på handlelista med ett trykk.</p>
+    ${S.packs.length ? `<div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">${S.packs.map(pk => {
+      const onList = pk.items.filter(i => findOpen(i.name)).length;
+      return `<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+        <div class="row"><span style="flex:1;font-size:17px;font-weight:700">${esc(pk.name)}</span><span class="gcount">${pk.items.length} ${pk.items.length === 1 ? 'vare' : 'varer'}</span></div>
+        <span class="sub" style="line-height:1.4">${esc(pk.items.map(i => i.name).join(', '))}</span>
+        ${onList ? `<span class="sub" style="color:#2f6b3f;font-weight:500">${onList} står allerede på handlelista</span>` : ''}
+        <div class="row"><button class="btn" style="flex:2" data-act="packPick" data-id="${pk.id}">Velg varer</button><button class="btn ghost" style="flex:1" data-act="packEdit" data-id="${pk.id}">Endre</button></div>
+      </div>`; }).join('')}</div>`
+    : `<div class="card" style="margin-top:16px;padding:18px 16px;display:flex;flex-direction:column;gap:12px">
+        <div style="font-weight:600">Ingen faste innkjøp ennå</div>
+        <p class="note" style="margin:0">Lag for eksempel «Ukeshandel» med melk, brød og egg, eller «Fredagstaco» med alt til taco.</p>
+        <button class="btn" style="align-self:flex-start" data-act="packNew">Lag første liste</button></div>`}
+    <div class="label" style="margin:24px 0 8px">Lag en ny liste fra</div>
+    <div class="card">
+      <button class="srcitem" data-act="packSave" ${open.length ? '' : 'disabled style="opacity:.5"'}>${I.list}<span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Handlelista nå</span><span class="sub">${open.length ? `${open.length} ${open.length === 1 ? 'vare' : 'varer'} på lista` : 'Lista er tom'}</span></span></button>
+      ${pattern && patItems.length ? `<button class="srcitem" data-act="packFromPattern" data-wd="${pattern.weekday}">${I.clock('#2f6b3f')}<span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Det du kjøper på ${pattern.weekday}</span><span class="sub">${esc(patItems.slice(0, 4).map(x => x.name).join(', '))}</span></span></button>` : ''}
+    </div>
+  </div>`;
+}
+
+function openPackPick(id) {
+  const pk = S.packs.find(x => x.id === id); if (!pk) return;
+  UI.pick = { id, on: Object.fromEntries(pk.items.map((it, k) => [k, !findOpen(it.name)])) };
+  renderPackPick();
+}
+function renderPackPick() {
+  hideToast();
+  const pk = S.packs.find(x => x.id === UI.pick.id); const on = UI.pick.on;
+  const n = Object.values(on).filter(Boolean).length;
+  $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><div class="sheet" style="max-height:86vh;overflow:auto">
+    <div class="row"><span style="flex:1;font-size:18px;font-weight:700">${esc(pk.name)}</span><button class="linkbtn" data-act="pickAll">${n === pk.items.length ? 'Fjern alle' : 'Velg alle'}</button></div>
+    <div class="card">${pk.items.map((it, k) => { const dup = !!findOpen(it.name); return `<button class="srcitem" data-act="pickToggle" data-k="${k}" aria-pressed="${!!on[k]}">
+      <span class="box ${on[k] ? 'on' : ''}">${on[k] ? I.check() : ''}</span>
+      <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px">${esc(it.name)} <span class="qty">${esc(it.qty || '')}</span></span>${dup ? '<span class="sub dup">Står allerede på lista</span>' : ''}</span></button>`; }).join('')}</div>
+    <button class="btn big" data-act="pickAdd" ${n ? '' : 'disabled style="opacity:.5"'}>Legg til ${n} ${n === 1 ? 'vare' : 'varer'}</button>
+  </div></div>`;
+}
+function openPackEdit(id, prefill, presetName) {
+  hideToast();
+  const pk = id ? S.packs.find(x => x.id === id) : null;
+  const items = pk ? pk.items : (prefill || []);
+  const text = items.map(i => (i.qty ? i.qty + ' ' : '') + i.name).join('\n');
+  $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><form class="sheet" id="packForm" style="max-height:90vh;overflow:auto">
+    <div style="font-size:18px;font-weight:700">${pk ? 'Endre fast innkjøp' : 'Nytt fast innkjøp'}</div>
+    <label>Navn<input name="name" required placeholder="f.eks. Ukeshandel" value="${esc(pk ? pk.name : presetName || '')}"></label>
+    <label>Varer, én per linje<textarea name="items" style="min-height:180px;font-weight:400" placeholder="2 l melk&#10;Grovbrød&#10;12 egg&#10;Bananer">${esc(text)}</textarea></label>
+    <div class="row">${pk ? `<button type="button" class="btn danger" style="flex:1" id="packDelBtn">Slett</button>` : `<button type="button" class="btn ghost" style="flex:1" data-act="closeSheetBtn">Avbryt</button>`}<button class="btn" style="flex:2">Lagre</button></div>
+  </form></div>`;
+  const f = $('#packForm');
+  if (!pk && !presetName) setTimeout(() => f.name.focus(), 50);
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = cap(f.name.value.trim());
+    const its = splitInput(f.items.value.replace(/,/g, '\n')).map(parseItem).filter(Boolean).map(p => ({ name: p.name, qty: p.qty }));
+    if (!name) return;
+    if (!its.length) { toast('Legg inn minst én vare'); return; }
+    if (pk) Object.assign(pk, { name, items: its }); else S.packs.push({ id: uid(), name, items: its });
+    save(); closeSheet(); if (UI.view !== 'fixed') go('fixed'); else render();
+    toast(pk ? `«${name}» er oppdatert` : `«${name}» er lagret`);
+  });
+  if (pk) $('#packDelBtn').addEventListener('click', () => {
+    const idx = S.packs.indexOf(pk); S.packs.splice(idx, 1); save(); closeSheet(); render();
+    toast(`«${pk.name}» er slettet`, () => { S.packs.splice(idx, 0, pk); save(); render(); });
+  });
+}
+function openMenu() {
+  hideToast();
+  const n = S.items.length;
+  $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><div class="sheet">
+    <button class="pickopt" data-act="menuGo" data-view="fixed">${I.repeat('#2f6b3f', 22)}<span><b>Faste innkjøp</b><br><span class="sub">Lister med varer du kjøper ofte</span></span></button>
+    <button class="pickopt" data-act="menuGo" data-view="habits">${I.clock('#2f6b3f')}<span><b>Vanene dine</b><br><span class="sub">Hva du kjøper, og hvor ofte</span></span></button>
+    <button class="pickopt" data-act="menuShare">${I.share.replace('#1c2119', '#2f6b3f')}<span><b>Del lista</b><br><span class="sub">Send som tekst i en melding</span></span></button>
+    <button class="pickopt" data-act="clearAll" ${n ? '' : 'disabled style="opacity:.5"'}>${I.trash}<span><b style="color:#b42318">Tøm lista</b><br><span class="sub">${n ? `Fjerner alle ${n} varer` : 'Lista er allerede tom'}</span></span></button>
+  </div></div>`;
+}
+
 function viewHabits() {
   const hs = computeHabits();
   const pattern = hs.find(h => h.weekday);
@@ -495,8 +584,8 @@ function viewHabits() {
     ${pattern ? (() => { const wdItems = weekdayItems(pattern.weekday); return `<div class="card" style="margin-top:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
       <div style="font-weight:600">På ${pattern.weekday} kjøper du ofte ${esc(wdItems.slice(0, 5).map(x => x.name.toLowerCase()).join(', '))}</div>
       <p class="note" style="margin:0">Basert på kjøpene dine de siste ukene.</p>
-      <button class="btn" style="align-self:flex-start" data-act="packFromPattern" data-wd="${pattern.weekday}">Lag fast pakke</button></div>`; })() : ''}
-    ${S.packs.length ? `<div class="label" style="margin:22px 0 8px">Faste pakker</div><div class="card">${S.packs.map(pk => `<div class="hrow"><div class="row"><span style="flex:1;font-weight:600">${esc(pk.name)}</span><button class="linkbtn" style="color:#b42318" data-act="packDel" data-id="${pk.id}">Slett</button></div><span class="sub">${esc(pk.items.map(i => i.name).join(', '))}</span></div>`).join('')}</div>` : ''}
+      <button class="btn" style="align-self:flex-start" data-act="packFromPattern" data-wd="${pattern.weekday}">Lag fast innkjøp</button></div>`; })() : ''}
+
     <div class="label" style="margin:22px 0 8px">Kjøpsrytme</div>
     ${hs.length ? `<div class="card">${hs.map(h => {
       const r = h.ratio, left = h.every - h.since;
@@ -513,6 +602,7 @@ function viewHabits() {
 }
 
 function openEdit(id) {
+  hideToast();
   const it = S.items.find(i => i.id === id); if (!it) return;
   $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><form class="sheet" id="editForm">
     <div style="font-size:18px;font-weight:700">Endre vare</div>
@@ -538,6 +628,7 @@ function openEdit(id) {
 function closeSheet() { $('#sheetRoot').innerHTML = ''; }
 
 let toastTimer;
+function hideToast() { clearTimeout(toastTimer); const t = document.getElementById('toast'); if (t) t.innerHTML = ''; }
 function toast(msg, undo) {
   clearTimeout(toastTimer);
   const t = $('#toast');
@@ -552,7 +643,7 @@ function render() {
   const hadFocus = document.activeElement && document.activeElement.id === 'newItem';
   const paste = $('#pasteText') ? $('#pasteText').value : null;
   const detailsOpen = $('details') ? $('details').open : false;
-  app.innerHTML = UI.view === 'shop' ? viewShop() : UI.view === 'scan' ? viewScan() : UI.view === 'habits' ? viewHabits() : viewList();
+  app.innerHTML = UI.view === 'shop' ? viewShop() : UI.view === 'scan' ? viewScan() : UI.view === 'habits' ? viewHabits() : UI.view === 'fixed' ? viewFixed() : viewList();
   document.body.style.background = UI.view === 'shop' ? '#10140f' : '';
   document.querySelector('meta[name=theme-color]').content = UI.view === 'shop' ? '#10140f' : '#f6f7f4';
   const inp = $('#newItem');
@@ -734,6 +825,7 @@ function openTextMode(prefill) {
   else if (ta) ta.focus();
 }
 function openPicker() {
+  hideToast();
   $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><div class="sheet">
     <div style="font-size:18px;font-weight:700">Legg inn fra bilde</div>
     <p class="note" style="margin:-6px 0 0">Handlelapp, oppskrift eller skjermbilde av en liste fra Notater, Keep eller en melding.</p>
@@ -771,24 +863,33 @@ document.addEventListener('click', e => {
         ids.length ? () => { S.items = S.items.filter(i => !ids.includes(i.id)); save(); render(); } : null);
       break;
     }
+    case 'menu': openMenu(); break;
+    case 'menuGo': closeSheet(); go(d.view); break;
+    case 'menuShare': closeSheet(); shareList(); break;
+    case 'closeSheetBtn': closeSheet(); break;
+    case 'packNew': openPackEdit(null); break;
+    case 'packEdit': openPackEdit(d.id); break;
+    case 'packPick': openPackPick(d.id); break;
+    case 'pickToggle': UI.pick.on[d.k] = !UI.pick.on[d.k]; renderPackPick(); break;
+    case 'pickAll': { const pk = S.packs.find(x => x.id === UI.pick.id); const all = Object.values(UI.pick.on).filter(Boolean).length === pk.items.length; pk.items.forEach((_, k) => { UI.pick.on[k] = !all; }); renderPackPick(); break; }
+    case 'pickAdd': {
+      const pk = S.packs.find(x => x.id === UI.pick.id);
+      const chosen = pk.items.filter((_, k) => UI.pick.on[k]).map(i => ({ name: i.name, qty: i.qty }));
+      const ids = addItems(chosen, 'fast'); closeSheet(); go('list');
+      toast(ids.length ? `${ids.length} ${ids.length === 1 ? 'vare' : 'varer'} fra «${pk.name}» lagt til` : 'Alt står allerede på lista',
+        ids.length ? () => { S.items = S.items.filter(i => !ids.includes(i.id)); save(); render(); } : null);
+      break;
+    }
     case 'clearAll': {
+      closeSheet();
       const n = S.items.length; if (!n) break;
       if (!confirm(`Tømme hele lista? ${n} ${n === 1 ? 'vare' : 'varer'} blir fjernet.`)) break;
       const backup = S.items; S.items = []; save(); render();
       toast(`Lista er tømt`, () => { S.items = backup; save(); render(); });
       break;
     }
-    case 'packSave': {
-      const name = (prompt('Hva skal pakken hete? (f.eks. Fredagstaco)') || '').trim(); if (!name) break;
-      S.packs.push({ id: uid(), name: cap(name), items: S.items.filter(i => !i.done).map(i => ({ name: i.name, qty: i.qty, cat: i.cat })) });
-      save(); render(); toast(`Lagret «${cap(name)}». Trykk på den i lista neste gang.`); break;
-    }
-    case 'packFromPattern': {
-      const its = weekdayItems(d.wd); if (!its.length) break;
-      const name = (prompt('Navn på pakken:', 'Fast på ' + d.wd) || '').trim(); if (!name) break;
-      S.packs.push({ id: uid(), name: cap(name), items: its.map(i => ({ name: i.name, qty: '', cat: i.cat })) });
-      save(); render(); toast(`Lagret «${cap(name)}»`); break;
-    }
+    case 'packSave': openPackEdit(null, S.items.filter(i => !i.done).map(i => ({ name: i.name, qty: i.qty }))); break;
+    case 'packFromPattern': { const its = weekdayItems(d.wd); if (its.length) openPackEdit(null, its.map(i => ({ name: i.name, qty: '' })), 'Fast på ' + d.wd); break; }
     case 'packDel': {
       const idx = S.packs.findIndex(x => x.id === d.id); const pk = S.packs[idx]; S.packs.splice(idx, 1); save(); render();
       toast(`${pk.name} er slettet`, () => { S.packs.splice(idx, 0, pk); save(); render(); }); break;
