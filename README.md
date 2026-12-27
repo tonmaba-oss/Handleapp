@@ -2,7 +2,7 @@
 
 En handleliste-app som installeres på telefonen fra nettleseren (PWA).
 
-- Varer sorteres automatisk etter kategori
+- Varer sorteres automatisk etter kategori, og du kan legge inn egne ord i kategoriene
 - Legg inn varer fra bilder, skjermbilder og innlimt tekst
 - Handlemodus med «Fant ikke» og skjerm som holdes på
 - Lærer vanene dine og foreslår varer før de går tomme

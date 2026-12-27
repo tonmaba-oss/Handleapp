@@ -141,7 +141,7 @@ textarea:focus{border-color:var(--accent)}
    Alt lagres lokalt i nettleseren (localStorage).
    ========================================================= */
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const STORE_KEY = 'handleliste-v1';
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 
@@ -159,7 +159,7 @@ const KEYWORDS = {
   'Frukt og grønt': 'banan eple epler appelsin klementin mandarin pære druer drue sitron lime avokado mango ananas kiwi melon bær jordbær blåbær bringebær tomat tomater cherrytomat agurk salat isberg isbergsalat paprika løk hvitløk purre gulrot gulrøtter potet poteter brokkoli blomkål kål spinat squash mais sopp champignon selleri persille basilikum koriander ingefær chili reddik rødbete søtpotet vårløk ruccola frukt grønnsaker nektarin plomme fersken granateple dill gressløk asparges aubergine',
   'Brød og bakst': 'brød rundstykke rundstykker baguett baguette ciabatta knekkebrød lefse lefser lomper tortilla tortillas tacolefse tacolefser pitabrød polarbrød bolle boller wienerbrød croissant tekake tekaker kneipp',
   'Kjøtt og fisk': 'kjøttdeig kylling kyllingfilet kyllinglår svin svinekotelett ribbe pinnekjøtt biff entrecote indrefilet ytrefilet lam lammekjøtt pølse pølser wienerpølser grillpølser bacon karbonade kjøttboller kjøttkaker laks laksefilet torsk torskefilet sei fisk reker scampi fiskekaker fiskeboller fiskepudding makrell hamburger hamburgere kebab kjøtt kalkunfilet svinefilet koteletter',
-  'Meieri og egg': 'melk lettmelk helmelk skummetmelk sjokolademelk fløte kremfløte matfløte rømme lettrømme crème creme yoghurt skyr kesam cottage kulturmelk kefir smør margarin bremykt ost norvegia jarlsberg brunost geitost mozzarella parmesan feta egg revet ostehøvel',
+  'Meieri og egg': 'melk lettmelk helmelk skummetmelk sjokolademelk fløte kremfløte matfløte rømme lettrømme crème creme yoghurt yogurt jogurt skyr kesam cottage kulturmelk kefir smør margarin bremykt ost norvegia jarlsberg brunost geitost mozzarella parmesan feta egg revet ostehøvel',
   'Pålegg': 'skinke salami servelat leverpostei kaviar syltetøy nugatti peanøttsmør hummus pålegg kalkunpålegg prim majones makrell i tomat sjokoladepålegg honning',
   'Frysevarer': 'frossen frosne frosset frysepizza pizza is iskrem fiskepinner pommes frites wokgrønnsaker',
   'Tørrvarer': 'ris pasta spagetti spaghetti makaroni nudler lasagneplater mel hvetemel sammalt sukker melis salt pepper krydder tacokrydder buljong hermetikk hakkede tomater tomatpuré tomatpure kokosmelk bønner linser kikerter havregryn müsli musli frokostblanding cornflakes olje olivenolje rapsolje eddik soyasaus ketchup sennep gjær bakepulver kakao tacosaus salsa rosiner nøtter mandler tunfisk grøt risengrynsgrøt',
@@ -173,7 +173,7 @@ const KEYWORDS = {
 const KWS = Object.entries(KEYWORDS)
   .flatMap(([cat, s]) => {
     const multi = ['makrell i tomat', 'hakkede tomater', 'pommes frites'];
-    const words = s.split(' ').filter(Boolean);
+    const words = s.split(' ').filter(w => w.length > 1); // ikke «i» fra «makrell i tomat»
     return words.map(w => [w, cat]).concat(multi.filter(m => s.includes(m)).map(m => [m, cat]));
   })
   .sort((a, b) => b[0].length - a[0].length);
@@ -182,7 +182,7 @@ const DEFAULT_SUGG = ['Melk', 'Brød', 'Egg', 'Smør', 'Bananer', 'Kaffe', 'Ost'
 
 /* ---------- Lagring ---------- */
 function freshStore() {
-  return { items: [], hist: [], catMap: {}, folded: {}, showDone: true, auto: true, snooze: {}, packs: [] };
+  return { items: [], hist: [], catMap: {}, folded: {}, showDone: true, auto: true, snooze: {}, packs: [], words: [] };
 }
 let S = (() => {
   try { const v = JSON.parse(localStorage.getItem(STORE_KEY)); return v && v.items ? Object.assign(freshStore(), v) : freshStore(); }
@@ -202,9 +202,22 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const DAY = 864e5;
 const dayNo = t => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / DAY);
 
+const wordKey = s => norm(s).split(/[\s\-/]+/).filter(Boolean).join(' ');
+// Egne ord (S.words: [{ w, cat }]) går foran de innebygde. Lengste ord vinner.
+function ownCat(name) {
+  const key = wordKey(name), words = key.split(' ');
+  const hit = S.words.filter(({ w }) => w.includes(' ') ? (' ' + key).includes(' ' + w)
+    : words.some(x => x === w || (w.length >= 3 && (x.startsWith(w) || x.endsWith(w)))))
+    .sort((a, b) => b.w.length - a.w.length)[0];
+  return hit && hit.cat;
+}
 function guessCat(name) {
   const n = norm(name);
   if (S.catMap[n]) return S.catMap[n];
+  const own = ownCat(name);
+  if (own) return own;
+  // Smaken skal ikke avgjøre: «jordbæryoghurt» og «yoghurt med banan» er meieri
+  if (/(yoghurt|yogurt|jogurt)(en|er)?(?![a-zæøå])/.test(n)) return 'Meieri og egg';
   const words = n.split(/[\s\-/]+/);
   for (const [kw, cat] of KWS) {
     if (kw.includes(' ')) { if (n.includes(kw)) return cat; continue; }
@@ -214,6 +227,14 @@ function guessCat(name) {
     }
   }
   return 'Annet';
+}
+
+// Endre ordene og flytt varene på lista som dermed får en ny kategori
+function changeWords(change) {
+  const before = S.items.map(i => guessCat(i.name));
+  change();
+  S.items.forEach((i, k) => { const c = guessCat(i.name); if (c !== before[k]) i.cat = c; });
+  save();
 }
 
 const UNITS = 'ts|ss|teskje|spiseskje|klype|stk|kg|g|gr|hg|l|liter|dl|cl|ml|pk|pakke|pakker|pose|poser|bx|boks|bokser|flaske|flasker|beger|glass|kasse|kasser|kartong|kartonger|bunt|skive|skiver|brett|rull|ruller|tube|eske|esker|porsjon|porsjoner';
@@ -512,6 +533,50 @@ function viewFixed() {
   </div>`;
 }
 
+function viewWords() {
+  const learned = Object.entries(S.catMap).sort((a, b) => a[0].localeCompare(b[0], 'nb'));
+  return `<div class="wrap">
+    <div class="top" style="align-items:center">
+      <button class="iconbtn" data-act="go" data-view="list" aria-label="Tilbake">${I.back}</button><span style="width:44px"></span>
+    </div>
+    <h1 style="margin-top:12px">Kategorier og ord</h1>
+    <p class="note">Trykk på en kategori for å legge inn egne ord. Varer som inneholder ordet, havner da i den kategorien. Egne ord går foran appens egne.</p>
+    <div class="card" style="margin-top:16px">${CAT_ORDER.map(cat => {
+      const own = S.words.filter(x => x.cat === cat).map(x => x.w);
+      return `<button class="srcitem" data-act="wordsEdit" data-cat="${esc(cat)}"><span class="dot" style="background:${CAT_COLOR[cat]}"></span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">${esc(cat)}</span>
+        <span class="sub" style="overflow-wrap:anywhere">${own.length ? esc(own.join(', ')) : 'Ingen egne ord'}</span></span>${I.plus('#2f6b3f', 18)}</button>`;
+    }).join('')}</div>
+    ${learned.length ? `<div class="label" style="margin:24px 0 8px">Husket fra varer du har endret</div>
+    <div class="card">${learned.map(([n, cat]) => `<div class="srcitem"><span class="dot" style="background:${CAT_COLOR[cat]}"></span>
+      <span style="flex:1;min-width:0;overflow-wrap:anywhere"><span style="font-size:15px">${esc(cap(n))}</span><br><span class="sub">${esc(cat)}</span></span>
+      <button class="linkbtn" data-act="learnedDel" data-n="${esc(n)}" aria-label="Glem ${esc(n)}">Glem</button></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+function openWordsEdit(cat) {
+  hideToast();
+  const own = S.words.filter(x => x.cat === cat).map(x => x.w);
+  $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><form class="sheet" id="wordsForm" style="max-height:90vh;overflow:auto">
+    <div style="font-size:18px;font-weight:700">${esc(cat)}</div>
+    <label>Egne ord, ett per linje<textarea name="words" autocapitalize="none" style="min-height:150px;font-size:16px;font-weight:400">${esc(own.map(w => w + '\n').join(''))}</textarea></label>
+    ${KEYWORDS[cat] ? `<details><summary class="sub" style="cursor:pointer;min-height:32px">Ord appen kan fra før</summary><p class="note">${esc(KWS.filter(k => k[1] === cat).map(k => k[0]).sort((a, b) => a.localeCompare(b, 'nb')).join(', '))}</p></details>` : ''}
+    <div class="row"><button type="button" class="btn ghost" style="flex:1" data-act="closeSheetBtn">Avbryt</button><button class="btn" style="flex:2">Lagre</button></div>
+  </form></div>`;
+  const f = $('#wordsForm'), ta = f.elements.words;
+  setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 50);
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const words = [...new Set(ta.value.split(/[\n,;]/).map(wordKey).filter(Boolean))];
+    changeWords(() => {
+      // Et nytt ord flyttes hit fra andre kategorier og erstatter det appen husket fra før
+      const fresh = words.filter(w => !own.includes(w));
+      for (const n of Object.keys(S.catMap)) if (fresh.includes(wordKey(n))) delete S.catMap[n];
+      S.words = S.words.filter(x => x.cat !== cat && !words.includes(x.w)).concat(words.map(w => ({ w, cat })));
+    });
+    closeSheet(); render(); toast(`Ordene i «${cat}» er lagret`);
+  });
+}
+
 function openPackPick(id) {
   const pk = S.packs.find(x => x.id === id); if (!pk) return;
   UI.pick = { id, on: Object.fromEntries(pk.items.map((it, k) => [k, !findOpen(it.name)])) };
@@ -563,6 +628,7 @@ function openMenu() {
   $('#sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><div class="sheet">
     <button class="pickopt" data-act="menuGo" data-view="fixed">${I.repeat('#2f6b3f', 22)}<span><b>Faste innkjøp</b><br><span class="sub">Lister med varer du kjøper ofte</span></span></button>
     <button class="pickopt" data-act="menuGo" data-view="habits">${I.clock('#2f6b3f')}<span><b>Vanene dine</b><br><span class="sub">Hva du kjøper, og hvor ofte</span></span></button>
+    <button class="pickopt" data-act="menuGo" data-view="words">${I.text.replace('currentColor', '#2f6b3f')}<span><b>Kategorier og ord</b><br><span class="sub">Bestem hvor varene havner</span></span></button>
     <button class="pickopt" data-act="menuShare">${I.share.replace('#1c2119', '#2f6b3f')}<span><b>Del lista</b><br><span class="sub">Send som tekst i en melding</span></span></button>
     <button class="pickopt" data-act="clearAll" ${n ? '' : 'disabled style="opacity:.5"'}>${I.trash}<span><b style="color:#b42318">Tøm lista</b><br><span class="sub">${n ? `Fjerner alle ${n} varer` : 'Lista er allerede tom'}</span></span></button>
   </div></div>`;
@@ -615,8 +681,9 @@ function openEdit(id) {
   f.addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(f);
-    const name = cap(String(fd.get('name')).trim()) || it.name, cat = String(fd.get('cat'));
-    if (cat !== it.cat || norm(name) !== norm(it.name)) S.catMap[norm(name)] = cat; // appen husker valget ditt
+    const name = cap(String(fd.get('name')).trim()) || it.name; let cat = String(fd.get('cat'));
+    if (cat !== it.cat) S.catMap[norm(name)] = cat; // appen husker valget ditt
+    else if (norm(name) !== norm(it.name)) { const g = guessCat(name); if (g !== 'Annet') cat = g; } // nytt navn sorteres på nytt
     Object.assign(it, { name, qty: String(fd.get('qty')).trim(), cat });
     save(); closeSheet(); render();
   });
@@ -643,7 +710,7 @@ function render() {
   const hadFocus = document.activeElement && document.activeElement.id === 'newItem';
   const paste = $('#pasteText') ? $('#pasteText').value : null;
   const detailsOpen = $('details') ? $('details').open : false;
-  app.innerHTML = UI.view === 'shop' ? viewShop() : UI.view === 'scan' ? viewScan() : UI.view === 'habits' ? viewHabits() : UI.view === 'fixed' ? viewFixed() : viewList();
+  app.innerHTML = UI.view === 'shop' ? viewShop() : UI.view === 'scan' ? viewScan() : UI.view === 'habits' ? viewHabits() : UI.view === 'fixed' ? viewFixed() : UI.view === 'words' ? viewWords() : viewList();
   document.body.style.background = UI.view === 'shop' ? '#10140f' : '';
   document.querySelector('meta[name=theme-color]').content = UI.view === 'shop' ? '#10140f' : '#f6f7f4';
   const inp = $('#newItem');
@@ -867,6 +934,11 @@ document.addEventListener('click', e => {
     case 'menuGo': closeSheet(); go(d.view); break;
     case 'menuShare': closeSheet(); shareList(); break;
     case 'closeSheetBtn': closeSheet(); break;
+    case 'wordsEdit': openWordsEdit(d.cat); break;
+    case 'learnedDel': {
+      const cat = S.catMap[d.n]; changeWords(() => { delete S.catMap[d.n]; }); render();
+      toast(`«${cap(d.n)}» er glemt`, () => { changeWords(() => { S.catMap[d.n] = cat; }); render(); }); break;
+    }
     case 'packNew': openPackEdit(null); break;
     case 'packEdit': openPackEdit(d.id); break;
     case 'packPick': openPackPick(d.id); break;
@@ -962,6 +1034,9 @@ async function shareList() {
   } catch (e) { /* avbrutt */ }
 }
 
+// Varer som lå i «Annet», kan ha fått en kategori i en ny versjon
+S.items.forEach(i => { if (i.cat === 'Annet') i.cat = guessCat(i.name); });
+save();
 render();
 
 /* ---------- Installert app: virker uten nett og oppdaterer seg selv ---------- */
