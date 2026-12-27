@@ -141,7 +141,7 @@ textarea:focus{border-color:var(--accent)}
    Alt lagres lokalt i nettleseren (localStorage).
    ========================================================= */
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 const STORE_KEY = 'handleliste-v1';
 const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 
@@ -169,12 +169,27 @@ const KEYWORDS = {
   'Hygiene': 'tannkrem tannbørste sjampo shampoo balsam såpe dusjsåpe håndsåpe deodorant deo bind tamponger barberblad bomullspads plaster tanntråd',
   'Baby og barn': 'bleier bleie våtservietter barnemat morsmelkerstatning smokk'
 };
+// Vanlige skrivefeil og andre skrivemåter
+const VARIANTS = {
+  'Frukt og grønt': 'bannan bannaner appelsiner apelsin appelsinn avocado avokadoer avacado brokoli broccoli brocoli brokkolli gulerot gulerøtter gullrot gullrøtter tomatt tommat tommater agurkk aggurk paprikka sjampinjong sjampinjonger champinjong champinjon sjampinjon zucchini zuccini zukkini squasj ingefer rucola rukkola ruccula persile basilikkum purreløk pureløk hvitlauk løkk pottet potteter klementiner clementin jorbær bringbær blåber druver mandariner nektariner',
+  'Brød og bakst': 'bagett bagetter bagguette tortija tortila tortilja kanelsnurr krossant croisant kroissant knekebrød knekkebrø runstykke runstykker pitabrø ciabata',
+  'Kjøtt og fisk': 'kjøtdeig kjøttdei kjøtteig kjøttdeid kylingfilet kyling kjylling kyllinfilet karbonader beikon baccon becon hamburer entrecôte entrekote skampi pølsser pøls makrel lakks',
+  'Meieri og egg': 'yougurt yougurth yoghurth yogurth joghurt youghurt yoghut fraiche kremfraiche cremefraiche mosarella mozarella mozzarela mosserella parmesanost parmasan parmesann margerin smørr mellk bruneost rømmme kottage',
+  'Pålegg': 'majonnes mayonnaise majonese mayones majoneise leverpostai leverposteig leverpostey leverpostej syltetøi syltetøj sylte peanutbutter peanøttsmørr salamie hummos humus kavier',
+  'Tørrvarer': 'spagheti spagetty spaghetty spagette spageti spaggeti makaronni macaroni makroni lasagna lasagne lassagne lasanje ketsjup kætsjup ketchupp ketchop kechup catchup senep karri curry krutong krutonger buljon bulijong buliong hermetik havregrynn havregry mysli cornflaks kornflakes soyasaws soiasaus sojasaus nudlar olivenolie bakepullver kanel kannel maisenna',
+  'Drikke': 'jus appelsinjus eplejus juise jucie kafe kaffi kaffee smoothi smothie smuti',
+  'Snacks og godteri': 'sjips sjokolde sjokkolade sjokolada chokolade sjokelade potetgul goteri gotteri smågott popkorn kjeksj',
+  'Husholdning': 'dopapp doppapir dorull toalettpappir toalettpapier toalletpapir tørkerul tørkerulll serviett serveter opvaskmiddel oppvasmiddel oppvaskmidel vaskemidel batterri lyspærer aluminiumfolie bakepapir søpelposer søppelpåse søppelpåser',
+  'Hygiene': 'tankrem tannkremm tannbørst tannbøste sjampoo shampo shamppo schampo ballsam deodorannt deodrant deoderant',
+  'Baby og barn': 'bleiar våtserviett våtservjetter'
+};
 // Lengste nøkkelord først, slik at «hakkede tomater» vinner over «tomat».
 const KWS = Object.entries(KEYWORDS)
   .flatMap(([cat, s]) => {
     const multi = ['makrell i tomat', 'hakkede tomater', 'pommes frites'];
     const words = s.split(' ').filter(w => w.length > 1); // ikke «i» fra «makrell i tomat»
-    return words.map(w => [w, cat]).concat(multi.filter(m => s.includes(m)).map(m => [m, cat]));
+    const extra = (VARIANTS[cat] || '').split(' ').filter(w => w && !words.includes(w));
+    return [...new Set(words.concat(extra))].map(w => [w, cat]).concat(multi.filter(m => s.includes(m)).map(m => [m, cat]));
   })
   .sort((a, b) => b[0].length - a[0].length);
 
@@ -226,6 +241,10 @@ function guessCat(name) {
       if (kw.length >= 3 && (w.startsWith(kw) || w.endsWith(kw))) return cat;
     }
   }
+  // Til slutt: tåler én skrivefeil i ord på minst seks bokstaver
+  for (const [kw, cat] of KWS) {
+    if (kw.length >= 6 && !kw.includes(' ') && words.some(w => w.length >= 6 && !NOT_TYPO.has(w) && w[0] === kw[0] && oneTypo(w, kw))) return cat;
+  }
   return 'Annet';
 }
 
@@ -235,6 +254,18 @@ function changeWords(change) {
   change();
   S.items.forEach((i, k) => { const c = guessCat(i.name); if (c !== before[k]) i.cat = c; });
   save();
+}
+
+// Riktige ord som ligner på varer, men ikke er skrivefeil
+const NOT_TYPO = new Set('planter sminke lommer tanker banner linjer blåser ballsal'.split(' '));
+// Er ordene like når vi ser bort fra én bokstav som er feil, mangler, er til overs eller har byttet plass?
+function oneTypo(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j);
+  return (x.length <= 1 && y.length <= 1) || (x.length === 2 && x === y[1] + y[0]);
 }
 
 const UNITS = 'ts|ss|teskje|spiseskje|klype|stk|kg|g|gr|hg|l|liter|dl|cl|ml|pk|pakke|pakker|pose|poser|bx|boks|bokser|flaske|flasker|beger|glass|kasse|kasser|kartong|kartonger|bunt|skive|skiver|brett|rull|ruller|tube|eske|esker|porsjon|porsjoner';
